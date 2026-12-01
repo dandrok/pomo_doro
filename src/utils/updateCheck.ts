@@ -30,10 +30,12 @@ export type InstallMethod =
 
 const SEMVER_RE = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+.*)?$/;
 
+const FALSY_ENV_RE = /^(0|false|no|off)$/i;
+
 const isTruthyEnv = (value: string | undefined): boolean => {
   if (!value) return false;
-  const normalized = value.trim().toLowerCase();
-  return normalized === "1" || normalized === "true";
+  const normalized = value.trim();
+  return normalized !== "" && !FALSY_ENV_RE.test(normalized);
 };
 
 export const parseSemver = (raw: string): ParsedSemver | null => {

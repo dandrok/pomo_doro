@@ -62,10 +62,16 @@ describe("updateCheck", () => {
       expect(shouldCheckForUpdates({ NO_UPDATE_NOTIFIER: "1" }, false)).toBe(
         false,
       );
+      expect(shouldCheckForUpdates({ NO_UPDATE_NOTIFIER: "yes" }, false)).toBe(
+        false,
+      );
       expect(
         shouldCheckForUpdates({ POMO_NO_UPDATE_CHECK: "true" }, false),
       ).toBe(false);
       expect(shouldCheckForUpdates({ CI: "true" }, false)).toBe(false);
+      expect(
+        shouldCheckForUpdates({ NO_UPDATE_NOTIFIER: "false" }, false),
+      ).toBe(true);
       expect(shouldCheckForUpdates({}, false)).toBe(true);
     });
   });

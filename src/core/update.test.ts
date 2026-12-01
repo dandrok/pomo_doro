@@ -194,6 +194,7 @@ describe("runUpdateCommand", () => {
 
     expect(code).toBe(0);
     expect(runInstaller).not.toHaveBeenCalled();
+    expect(store.has("updateCheck")).toBe(false);
     expect(JSON.parse(String(logSpy.mock.calls[0]?.[0]))).toEqual({
       currentVersion: "1.19.0",
       latestVersion: "1.20.0",

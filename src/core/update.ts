@@ -92,7 +92,6 @@ export const runUpdateCommand = async (
     return 1;
   }
 
-  writeCache({ lastCheckedAt: now(), latestVersion });
   const updateAvailable = isNewerVersion(latestVersion, currentVersion);
   const method = detectMethod();
 
@@ -112,6 +111,8 @@ export const runUpdateCommand = async (
     );
     return 0;
   }
+
+  writeCache({ lastCheckedAt: now(), latestVersion });
 
   if (!updateAvailable) {
     console.log(`pomo is already up to date (v${currentVersion}).`);

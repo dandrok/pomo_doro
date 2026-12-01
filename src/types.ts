@@ -73,6 +73,7 @@ export type ConfigSchema = {
 
 export type Screen =
   | "menu"
+  | "todo"
   | "time-select"
   | "custom-wizard"
   | "task-setup"

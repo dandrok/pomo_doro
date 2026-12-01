@@ -1,9 +1,15 @@
 import { useEffect, useState } from "react";
 import { useApp, useInput } from "ink";
 import { Timer, Router } from "@screens";
-import { PRESETS } from "@utils";
+import {
+  PRESETS,
+  FOCUS_TIME,
+  SHORT_BREAK_TIME,
+  LONG_BREAK_TIME,
+  config,
+} from "@utils";
 import { readState } from "./core";
-import type { MenuItems, Screen, TimeSelectItem } from "@types";
+import type { MenuItems, Screen, Task, TimeSelectItem } from "@types";
 
 type AppProps = {
   initialSessionConfig?:
@@ -11,8 +17,20 @@ type AppProps = {
         focus: number;
         shortBreak: number;
         longBreak: number;
+        tag?: string | undefined;
+        description?: string | undefined;
+        taskId?: string | undefined;
       }
     | undefined;
+};
+
+const defaultDurations = () => {
+  const last = config.get("activeSession");
+  return {
+    focus: last?.focus ?? FOCUS_TIME,
+    shortBreak: last?.shortBreak ?? SHORT_BREAK_TIME,
+    longBreak: last?.longBreak ?? LONG_BREAK_TIME,
+  };
 };
 
 export const App = ({ initialSessionConfig }: AppProps) => {
@@ -21,8 +39,9 @@ export const App = ({ initialSessionConfig }: AppProps) => {
     focus: number;
     shortBreak: number;
     longBreak: number;
-    tag?: string;
-    description?: string;
+    tag?: string | undefined;
+    description?: string | undefined;
+    taskId?: string | undefined;
   } | null>(initialSessionConfig ?? null);
 
   const [pendingSessionConfig, setPendingSessionConfig] = useState<{
@@ -30,6 +49,7 @@ export const App = ({ initialSessionConfig }: AppProps) => {
     shortBreak: number;
     longBreak: number;
   } | null>(null);
+  const [timerReturnScreen, setTimerReturnScreen] = useState<Screen>("menu");
 
   // A session started elsewhere - another terminal, or the Omarchy bar widget -
   // is what you almost certainly opened the app to look at, so go straight to
@@ -49,10 +69,11 @@ export const App = ({ initialSessionConfig }: AppProps) => {
   }, [screen, exit]);
 
   useInput((input, key) => {
-    // If timer is running or in task-setup/wizard where typing is active, let them handle keys
+    // If timer is running or in task-setup/wizard/todo where typing is active, let them handle keys
     if (
       sessionConfig !== null ||
       screen === "resume" ||
+      screen === "todo" ||
       screen === "task-setup" ||
       screen === "custom-wizard"
     ) {
@@ -70,6 +91,7 @@ export const App = ({ initialSessionConfig }: AppProps) => {
 
   const timeHandlerSelect = (item: TimeSelectItem) => {
     if (item.value === "custom") {
+      setTimerReturnScreen("menu");
       setScreen("custom-wizard");
     } else {
       const match = item.value.match(/^preset_([\d.]+)$/);
@@ -77,6 +99,7 @@ export const App = ({ initialSessionConfig }: AppProps) => {
         const focusVal = parseFloat(match[1]!);
         const preset = PRESETS.find((p) => p.focus === focusVal);
         if (preset) {
+          setTimerReturnScreen("menu");
           setPendingSessionConfig({
             focus: preset.focus,
             shortBreak: preset.shortBreak,
@@ -94,6 +117,7 @@ export const App = ({ initialSessionConfig }: AppProps) => {
     longBreak: number,
     tag: string,
     description: string,
+    taskId?: string | undefined,
   ) => {
     setSessionConfig({
       focus,
@@ -101,6 +125,7 @@ export const App = ({ initialSessionConfig }: AppProps) => {
       longBreak,
       tag,
       description,
+      taskId,
     });
     setPendingSessionConfig(null);
   };
@@ -108,6 +133,17 @@ export const App = ({ initialSessionConfig }: AppProps) => {
   const onSessionSetupCancel = () => {
     setPendingSessionConfig(null);
     setScreen("time-select");
+  };
+
+  const onStartTask = (task: Task) => {
+    const durations = defaultDurations();
+    setTimerReturnScreen("todo");
+    setSessionConfig({
+      ...durations,
+      tag: task.tag,
+      description: task.title,
+      taskId: task.id,
+    });
   };
 
   if (liveSession !== null) {
@@ -118,6 +154,7 @@ export const App = ({ initialSessionConfig }: AppProps) => {
         longBreak={liveSession.longBreak}
         tag={liveSession.tag}
         description={liveSession.description}
+        taskId={liveSession.taskId}
         initialMode={liveSession.mode}
         initialSecondsRemaining={liveSession.secondsRemaining}
         initialPomodoroCount={liveSession.pomodoroCount}
@@ -141,10 +178,11 @@ export const App = ({ initialSessionConfig }: AppProps) => {
         replaceExisting
         tag={sessionConfig.tag}
         description={sessionConfig.description}
+        taskId={sessionConfig.taskId}
         initialPomodoroCount={0}
         onBack={() => {
           setSessionConfig(null);
-          setScreen("menu");
+          setScreen(timerReturnScreen);
         }}
       />
     );
@@ -157,6 +195,7 @@ export const App = ({ initialSessionConfig }: AppProps) => {
       pendingSessionConfig={pendingSessionConfig}
       onSessionSetupStart={onSessionSetupStart}
       onSessionSetupCancel={onSessionSetupCancel}
+      onStartTask={onStartTask}
       startHandleSelect={startHandleSelect}
       timeHandlerSelect={timeHandlerSelect}
     />

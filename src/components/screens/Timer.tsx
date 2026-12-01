@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useInput, Box, Text } from "ink";
 import { usePomodoroSession, useHelp } from "@hooks";
 import { ProgressBar, FooterBar, HelpOverlay, HELP_CONTROL } from "@ui";
-import { config } from "@utils";
+import { config, setTaskDone, deleteTask, formatTaskProgress } from "@utils";
 import type { Mode, GoalDisplayMode } from "@types";
 
 type TimerProps = {
@@ -11,6 +11,7 @@ type TimerProps = {
   longBreak: number;
   tag?: string | undefined;
   description?: string | undefined;
+  taskId?: string | undefined;
   initialSecondsRemaining?: number | undefined;
   initialMode?: Mode | undefined;
   initialPomodoroCount?: number | undefined;
@@ -25,6 +26,7 @@ export const Timer = ({
   longBreak,
   tag,
   description,
+  taskId,
   initialSecondsRemaining,
   initialMode = "work",
   initialPomodoroCount = 0,
@@ -37,6 +39,9 @@ export const Timer = ({
     isPaused,
     mode,
     pomodoroCount,
+    tag: liveTag,
+    description: liveDescription,
+    taskId: liveTaskId,
     isMuted,
     isAutoTransition,
     togglePause,
@@ -44,6 +49,7 @@ export const Timer = ({
     restart,
     toggleMute,
     toggleAutoTransition,
+    switchTask,
     todayStats,
     error,
   } = usePomodoroSession({
@@ -52,6 +58,7 @@ export const Timer = ({
     longBreak,
     tag,
     description,
+    taskId,
     initialSecondsRemaining,
     initialMode,
     initialPomodoroCount,
@@ -65,6 +72,36 @@ export const Timer = ({
       (config.get("goalDisplayMode") as GoalDisplayMode | undefined) ??
       "sessions",
   );
+  const [doneTaskId, setDoneTaskId] = useState<string | null>(null);
+
+  const storedTasks = config.get("tasks") ?? [];
+  const activeTask = liveTaskId
+    ? storedTasks.find((t) => t.id === liveTaskId)
+    : undefined;
+  const hasPendingTask = Boolean(activeTask && !activeTask.done);
+  const isTaskDone = Boolean(
+    liveTaskId && (activeTask?.done || doneTaskId === liveTaskId),
+  );
+
+  const markTaskDone = () => {
+    if (!activeTask || activeTask.done) return;
+    config.set(
+      "tasks",
+      setTaskDone(config.get("tasks") ?? [], activeTask.id, true),
+    );
+    setDoneTaskId(activeTask.id);
+  };
+
+  const dropLinkedTask = () => {
+    if (!activeTask) return;
+    config.set("tasks", deleteTask(config.get("tasks") ?? [], activeTask.id));
+    switchTask({
+      taskId: undefined,
+      tag: liveTag,
+      description: undefined,
+    });
+    setDoneTaskId(null);
+  };
 
   const toggleGoalDisplay = () => {
     setGoalDisplayMode((prev) => {
@@ -93,6 +130,8 @@ export const Timer = ({
     if (input === "m") toggleMute();
     if (input === "a") toggleAutoTransition();
     if (input === "g") toggleGoalDisplay();
+    if (input === "d" && hasPendingTask) markTaskDone();
+    if (input === "x" && hasPendingTask) dropLinkedTask();
     if (key.escape && onBack) onBack();
   });
 
@@ -112,6 +151,21 @@ export const Timer = ({
       label: "skip",
       description: "Skips the current session and moves to the next one",
     },
+    ...(hasPendingTask
+      ? [
+          {
+            key: "d",
+            label: "done",
+            description:
+              "Marks the linked task done without stopping the timer",
+          },
+          {
+            key: "x",
+            label: "drop task",
+            description: "Removes the linked task from Todo and unlinks it",
+          },
+        ]
+      : []),
     {
       key: "a",
       label: isAutoTransition ? "auto" : "manual",
@@ -130,7 +184,8 @@ export const Timer = ({
     {
       key: "esc",
       label: "menu",
-      description: "Safely pauses the session and returns to the main menu",
+      description:
+        "Safely pauses the session and returns to the previous screen",
     },
     HELP_CONTROL,
   ];
@@ -155,8 +210,13 @@ export const Timer = ({
           goalDisplayMode={goalDisplayMode}
           isPaused={isPaused}
           isMuted={isMuted}
-          tag={tag}
-          description={description}
+          tag={liveTag}
+          description={liveDescription}
+          isTaskLinked={Boolean(liveTaskId)}
+          taskProgress={
+            activeTask ? formatTaskProgress(activeTask) || undefined : undefined
+          }
+          isTaskDone={isTaskDone}
         />
       )}
       <FooterBar controls={controls} />

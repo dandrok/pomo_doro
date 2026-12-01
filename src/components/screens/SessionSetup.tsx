@@ -16,6 +16,7 @@ type SessionSetupProps = {
     longBreak: number,
     tag: string,
     description: string,
+    taskId?: string | undefined,
   ) => void;
   onCancel: VoidFunction;
 };
@@ -25,6 +26,8 @@ export const SessionSetup = (props: SessionSetupProps) => {
   const {
     durations,
     activeField,
+    hasTasks,
+    displayTask,
     displayTag,
     descriptionText,
     isCustomTagSelected,
@@ -67,6 +70,18 @@ export const SessionSetup = (props: SessionSetupProps) => {
       showArrows: true,
       isFocused: false,
     },
+    ...(hasTasks
+      ? [
+          {
+            field: "task" as Field,
+            label: "Task (Todo)",
+            value: displayTask,
+            color: theme.primary,
+            showArrows: true,
+            isFocused: false,
+          },
+        ]
+      : []),
     {
       field: "tag" as Field,
       label: "Tag / Category",

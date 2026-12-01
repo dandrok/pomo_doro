@@ -25,6 +25,9 @@ type ProgressBarProps = {
   isMuted?: boolean | undefined;
   tag?: string | undefined;
   description?: string | undefined;
+  isTaskLinked?: boolean | undefined;
+  taskProgress?: string | undefined;
+  isTaskDone?: boolean | undefined;
   fontOverride?: FontId;
   themeOverride?: ThemeId;
 };
@@ -41,6 +44,9 @@ export const ProgressBar = ({
   isMuted = false,
   tag,
   description,
+  isTaskLinked = false,
+  taskProgress,
+  isTaskDone = false,
   fontOverride,
   themeOverride,
 }: ProgressBarProps) => {
@@ -131,16 +137,38 @@ export const ProgressBar = ({
               {mode.toUpperCase()}
             </Text>
           </Box>
-          {tag && (
-            <Box gap={1} marginTop={1}>
-              <Text color={activeTheme.secondary} bold>
-                Tag:
+          {isTaskDone ? (
+            <Box gap={1} marginTop={1} flexWrap="wrap">
+              <Text color={activeTheme.success} bold>
+                ✓ Done: {description || tag}
               </Text>
-              <Text color={activeTheme.secondary}>{tag}</Text>
-              {description ? (
-                <Text color={activeTheme.muted}>— {description}</Text>
+              {tag ? <Text color={activeTheme.muted}>[{tag}]</Text> : null}
+            </Box>
+          ) : isTaskLinked ? (
+            <Box gap={1} marginTop={1} flexWrap="wrap">
+              <Text color={activeTheme.secondary} bold>
+                Task:
+              </Text>
+              <Text color={activeTheme.text} bold>
+                {description || tag}
+              </Text>
+              {tag ? <Text color={activeTheme.secondary}>[{tag}]</Text> : null}
+              {taskProgress ? (
+                <Text color={activeTheme.primary}>({taskProgress})</Text>
               ) : null}
             </Box>
+          ) : (
+            tag && (
+              <Box gap={1} marginTop={1}>
+                <Text color={activeTheme.secondary} bold>
+                  Tag:
+                </Text>
+                <Text color={activeTheme.secondary}>{tag}</Text>
+                {description ? (
+                  <Text color={activeTheme.muted}>— {description}</Text>
+                ) : null}
+              </Box>
+            )
           )}
         </Box>
         <Box gap={2}>

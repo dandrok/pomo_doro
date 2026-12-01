@@ -1,5 +1,6 @@
 import { Text } from "ink";
 import { MainMenu } from "./MainMenu";
+import { Todo } from "./Todo";
 import { TimeSelect } from "./TimeSelect";
 import { SessionSetup } from "./SessionSetup";
 import { History } from "./History";
@@ -7,7 +8,7 @@ import { About } from "./About";
 import { Settings } from "./Settings";
 import { Appearance } from "./Appearance";
 import { Resume } from "./Resume";
-import type { Screen, MenuItems, TimeSelectItem } from "@types";
+import type { Screen, MenuItems, TimeSelectItem, Task } from "@types";
 
 type RouterProps = {
   screen: Screen;
@@ -23,8 +24,10 @@ type RouterProps = {
     longBreak: number,
     tag: string,
     description: string,
+    taskId?: string | undefined,
   ) => void;
   onSessionSetupCancel: VoidFunction;
+  onStartTask: (task: Task) => void;
   startHandleSelect: (item: MenuItems) => void;
   timeHandlerSelect: (item: TimeSelectItem) => void;
 };
@@ -35,11 +38,15 @@ export const Router = ({
   pendingSessionConfig,
   onSessionSetupStart,
   onSessionSetupCancel,
+  onStartTask,
   startHandleSelect,
   timeHandlerSelect,
 }: RouterProps) => {
   const screens: Record<Screen, () => React.ReactNode> = {
     menu: () => <MainMenu onSelect={startHandleSelect} />,
+    todo: () => (
+      <Todo onStartTask={onStartTask} onBack={() => setScreen("menu")} />
+    ),
     "time-select": () => <TimeSelect onSelect={timeHandlerSelect} />,
     "custom-wizard": () => (
       <SessionSetup

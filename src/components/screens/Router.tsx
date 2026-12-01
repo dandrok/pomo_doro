@@ -78,7 +78,9 @@ export const Router = ({
         onCancel={onSessionSetupCancel}
       />
     ),
-    resume: () => <Resume onBack={() => setScreen("menu")} />,
+    resume: () => (
+      <Resume onBack={() => setScreen("menu")} updateInfo={updateInfo} />
+    ),
     history: () => <History onBack={() => setScreen("menu")} />,
     settings: () => (
       <Settings

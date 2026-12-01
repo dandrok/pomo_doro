@@ -307,5 +307,28 @@ describe("updateCheck", () => {
         ).kind,
       ).toBe("pnpm");
     });
+
+    it("detects custom BUN_INSTALL_GLOBAL_DIR paths before the npm fallback", () => {
+      expect(
+        detectInstallMethod(
+          "/custom/bun-global/node_modules/pomo-doro-tui/dist/cli.js",
+          {
+            BUN_INSTALL_GLOBAL_DIR: "/custom/bun-global",
+            npm_config_user_agent: "npm/10.0.0",
+          },
+          identity,
+          notCheckout,
+        ).kind,
+      ).toBe("bun");
+
+      expect(
+        detectInstallMethod(
+          "/custom/bun-global-other/node_modules/pomo-doro-tui/dist/cli.js",
+          { BUN_INSTALL_GLOBAL_DIR: "/custom/bun-global" },
+          identity,
+          notCheckout,
+        ).kind,
+      ).toBe("npm");
+    });
   });
 });

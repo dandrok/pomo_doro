@@ -268,9 +268,21 @@ export const detectInstallMethod = (
     displayCommand: `yarn global add ${PACKAGE_NAME}@latest`,
   };
 
+  const rawBunGlobalDir = env["BUN_INSTALL_GLOBAL_DIR"]?.trim();
+  const normalizedBunDir = rawBunGlobalDir
+    ? resolvePath(rawBunGlobalDir).replace(/\\/g, "/").replace(/\/+$/, "")
+    : "";
+  const bunGlobalPrefix =
+    normalizedBunDir.length > 0 ? `${normalizedBunDir}/` : undefined;
+
   // Resolve manager ownership from the binary path before checking user-agent
   // metadata, so an inherited runner environment cannot override global installs.
-  if (normalized.includes("/.bun/")) return bunMethod;
+  if (
+    normalized.includes("/.bun/") ||
+    (bunGlobalPrefix !== undefined && normalized.startsWith(bunGlobalPrefix))
+  ) {
+    return bunMethod;
+  }
   if (
     normalized.includes("/pnpm/") ||
     normalized.includes("/.local/share/pnpm/")

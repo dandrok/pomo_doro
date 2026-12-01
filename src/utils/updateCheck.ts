@@ -29,6 +29,27 @@ export type InstallMethod =
     };
 
 const SEMVER_RE = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+.*)?$/;
+const DIGITS_RE = /^\d+$/;
+
+const comparePrerelease = (a: string, b: string): number => {
+  const aParts = a.split(".");
+  const bParts = b.split(".");
+  const len = Math.min(aParts.length, bParts.length);
+
+  for (let i = 0; i < len; i++) {
+    const aSeg = aParts[i]!;
+    const bSeg = bParts[i]!;
+    if (aSeg === bSeg) continue;
+
+    const aIsNum = DIGITS_RE.test(aSeg);
+    const bIsNum = DIGITS_RE.test(bSeg);
+    if (aIsNum && bIsNum) return Number(aSeg) - Number(bSeg);
+    if (aIsNum !== bIsNum) return aIsNum ? -1 : 1;
+    return aSeg < bSeg ? -1 : 1;
+  }
+
+  return aParts.length - bParts.length;
+};
 
 const FALSY_ENV_RE = /^(0|false|no|off)$/i;
 
@@ -65,7 +86,13 @@ export const isNewerVersion = (latest: string, current: string): boolean => {
   if (next.minor !== curr.minor) return next.minor > curr.minor;
   if (next.patch !== curr.patch) return next.patch > curr.patch;
 
-  return next.prerelease === undefined && curr.prerelease !== undefined;
+  if (next.prerelease === undefined && curr.prerelease !== undefined) {
+    return true;
+  }
+  if (next.prerelease !== undefined && curr.prerelease !== undefined) {
+    return comparePrerelease(next.prerelease, curr.prerelease) > 0;
+  }
+  return false;
 };
 
 export const shouldCheckForUpdates = (

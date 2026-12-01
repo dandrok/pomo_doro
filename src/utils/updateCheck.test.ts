@@ -48,10 +48,13 @@ describe("updateCheck", () => {
       expect(isNewerVersion("2.0.0", "1.99.99")).toBe(true);
       expect(isNewerVersion("1.19.1", "1.19.0")).toBe(true);
       expect(isNewerVersion("1.19.0", "1.19.0-rc.1")).toBe(true);
+      expect(isNewerVersion("1.20.0-beta.2", "1.20.0-beta.1")).toBe(true);
+      expect(isNewerVersion("1.20.0-alpha.beta", "1.20.0-alpha.1")).toBe(true);
 
       expect(isNewerVersion("1.19.0", "1.19.0")).toBe(false);
       expect(isNewerVersion("1.18.9", "1.19.0")).toBe(false);
       expect(isNewerVersion("2.0.0-alpha.1", "1.19.0")).toBe(false);
+      expect(isNewerVersion("1.20.0-beta.1", "1.20.0-beta.2")).toBe(false);
       expect(isNewerVersion("invalid", "1.19.0")).toBe(false);
     });
   });

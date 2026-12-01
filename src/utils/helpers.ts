@@ -21,3 +21,26 @@ export const getNextSessionType = (
   const completedPomodoros = pomodoroCount + 1;
   return completedPomodoros % 4 === 0 ? "longBreak" : "shortBreak";
 };
+
+export type TextKeyModifiers = {
+  backspace?: boolean;
+  delete?: boolean;
+  ctrl?: boolean;
+  meta?: boolean;
+};
+
+/** Apply printable ASCII input or backspace/delete to a bounded text buffer. */
+export const applyTextInput = (
+  current: string,
+  input: string,
+  key: TextKeyModifiers,
+  maxLength: number,
+): string => {
+  if (key.backspace || key.delete) {
+    return current.slice(0, -1);
+  }
+  if (!key.ctrl && !key.meta && input.length >= 1 && /^[ -~]+$/.test(input)) {
+    return (current + input).slice(0, maxLength);
+  }
+  return current;
+};

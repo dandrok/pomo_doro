@@ -1,17 +1,17 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useInput } from "ink";
 import {
   IS_TEST_MODE,
   config,
   DURATION_LIMITS,
-  CUSTOM_TAG_OPTION,
-  getAvailableTags,
   recordRecentTag,
   pruneStaleTasks,
   getActiveTasks,
   getTodayDate,
+  applyTextInput,
 } from "@utils";
 import type { Task } from "@types";
+import { useTagPicker } from "./useTagPicker";
 
 export type Field =
   | "focus"
@@ -85,22 +85,14 @@ export const useSessionSetup = ({
   const [taskOptionIdx, setTaskOptionIdx] = useState(0);
   const selectedTask = hasTasks ? (taskOptions[taskOptionIdx] ?? null) : null;
 
-  const tagList = getAvailableTags();
-  const resolveTagIndex = (tagName: string): number => {
-    const idx = tagList.indexOf(tagName);
-    if (idx !== -1) return idx;
-    const customIdx = tagList.indexOf(CUSTOM_TAG_OPTION);
-    return customIdx !== -1 ? customIdx : 0;
-  };
-
-  const [tagIndex, setTagIndex] = useState(() =>
-    selectedTask ? resolveTagIndex(selectedTask.tag) : 0,
-  );
-  const [customTagText, setCustomTagText] = useState(() =>
-    selectedTask && tagList.indexOf(selectedTask.tag) === -1
-      ? selectedTask.tag
-      : "",
-  );
+  const {
+    isCustomTagSelected,
+    displayTag,
+    cycleTag,
+    setTagByName,
+    handleCustomInput,
+    resolveTag,
+  } = useTagPicker(selectedTask?.tag);
   const [descriptionText, setDescriptionText] = useState(
     () => selectedTask?.title ?? "",
   );
@@ -109,24 +101,16 @@ export const useSessionSetup = ({
     startFocusedOnStartButton ? fields.length - 1 : 0,
   );
   const activeField = fields[activeIdx]!;
-
-  const isCustomTagSelected = tagList[tagIndex] === CUSTOM_TAG_OPTION;
-  const displayTag = isCustomTagSelected
-    ? customTagText || "Type custom tag..."
-    : tagList[tagIndex]!;
   const displayTask = selectedTask ? selectedTask.title : "None (manual)";
 
   const selectTaskOption = (nextIdx: number) => {
     setTaskOptionIdx(nextIdx);
     const task = taskOptions[nextIdx] ?? null;
     if (task) {
-      const idx = resolveTagIndex(task.tag);
-      setTagIndex(idx);
-      setCustomTagText(tagList.indexOf(task.tag) === -1 ? task.tag : "");
+      setTagByName(task.tag);
       setDescriptionText(task.title);
     } else {
-      setTagIndex(0);
-      setCustomTagText("");
+      setTagByName();
       setDescriptionText("");
     }
   };
@@ -143,11 +127,7 @@ export const useSessionSetup = ({
   };
 
   const triggerStart = () => {
-    let finalTag = tagList[tagIndex]!;
-    if (isCustomTagSelected) {
-      finalTag = customTagText.trim() || "General";
-    }
-
+    const finalTag = resolveTag();
     recordRecentTag(finalTag);
 
     const focusVal = IS_TEST_MODE ? durations.focus / 60 : durations.focus;
@@ -202,30 +182,17 @@ export const useSessionSetup = ({
         selectTaskOption(nextIdx);
       } else if (activeField === "tag") {
         setTaskOptionIdx(taskOptions.length - 1);
-        setTagIndex((prev) => (prev + delta + tagList.length) % tagList.length);
+        cycleTag(delta);
       }
       return;
     }
 
-    const isPrintable =
-      !key.ctrl && !key.meta && input.length >= 1 && /^[ -~]+$/.test(input);
-    const handleTextInput = (
-      setter: React.Dispatch<React.SetStateAction<string>>,
-      maxLength: number,
-    ) => {
-      if (key.backspace || key.delete) {
-        setter((prev) => prev.slice(0, -1));
-      } else if (isPrintable) {
-        setter((prev) => (prev + input).slice(0, maxLength));
-      }
-    };
-
     if (activeField === "tag" && isCustomTagSelected) {
       setTaskOptionIdx(taskOptions.length - 1);
-      handleTextInput(setCustomTagText, 20);
+      handleCustomInput(input, key);
     } else if (activeField === "description") {
       setTaskOptionIdx(taskOptions.length - 1);
-      handleTextInput(setDescriptionText, 50);
+      setDescriptionText((prev) => applyTextInput(prev, input, key, 50));
     }
   });
 

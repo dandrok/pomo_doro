@@ -2,11 +2,11 @@ import { useState } from "react";
 import { useInput } from "ink";
 import type { Task } from "@types";
 import {
-  CUSTOM_TAG_OPTION,
   MAX_TASK_TITLE_LENGTH,
-  getAvailableTags,
+  applyTextInput,
   type CreateTaskInput,
 } from "@utils";
+import { useTagPicker } from "./useTagPicker";
 
 export type TodoMode = "list" | "add";
 export type TodoFormField = "title" | "tag";
@@ -50,37 +50,26 @@ export const useTodoScreen = ({
 
   const [formField, setFormField] = useState<TodoFormField>("title");
   const [titleText, setTitleText] = useState("");
-  const [tagList, setTagList] = useState<string[]>(getAvailableTags);
-  const [tagIndex, setTagIndex] = useState(0);
-  const [customTagText, setCustomTagText] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
+  const {
+    isCustomTagSelected,
+    displayTag,
+    cycleTag,
+    cycleConcreteTag,
+    refreshTags,
+    handleCustomInput,
+    resolveTag,
+  } = useTagPicker();
 
   const clampedSelectedIndex =
     tasks.length === 0 ? 0 : Math.min(selectedIndex, tasks.length - 1);
 
-  const isCustomTagSelected = tagList[tagIndex] === CUSTOM_TAG_OPTION;
-  const displayTag = isCustomTagSelected
-    ? customTagText || "Type custom tag..."
-    : (tagList[tagIndex] ?? "General");
-
   const openAddForm = () => {
-    setTagList(getAvailableTags());
+    refreshTags();
     setFormField("title");
     setTitleText("");
-    setTagIndex(0);
-    setCustomTagText("");
     setFormError(null);
     setMode("add");
-  };
-
-  const cycleConcreteTag = () => {
-    const selectable = tagList.filter((t) => t !== CUSTOM_TAG_OPTION);
-    if (selectable.length === 0) return;
-    const currentTag = tagList[tagIndex];
-    const currPos = currentTag ? selectable.indexOf(currentTag) : -1;
-    const nextTag = selectable[(currPos + 1) % selectable.length]!;
-    const nextIdx = tagList.indexOf(nextTag);
-    if (nextIdx !== -1) setTagIndex(nextIdx);
   };
 
   const submitForm = () => {
@@ -90,11 +79,7 @@ export const useTodoScreen = ({
       return;
     }
 
-    const resolvedTag = isCustomTagSelected
-      ? customTagText.trim() || "General"
-      : (tagList[tagIndex] ?? "General");
-
-    onAddTask({ title: trimmedTitle, tag: resolvedTag });
+    onAddTask({ title: trimmedTitle, tag: resolveTag() });
     setSelectedIndex(tasks.length);
     setFormError(null);
     setMode("list");
@@ -123,33 +108,22 @@ export const useTodoScreen = ({
       }
       if (formField === "tag") {
         if (key.leftArrow) {
-          setTagIndex((prev) => wrapIndex(prev, -1, tagList.length));
+          cycleTag(-1);
           return;
         }
         if (key.rightArrow) {
-          setTagIndex((prev) => wrapIndex(prev, 1, tagList.length));
+          cycleTag(1);
           return;
         }
       }
 
-      const isPrintable =
-        !key.ctrl && !key.meta && input.length >= 1 && /^[ -~]+$/.test(input);
-      const applyTextKey = (
-        setter: React.Dispatch<React.SetStateAction<string>>,
-        maxLength: number,
-      ) => {
-        if (key.backspace || key.delete) {
-          setter((prev) => prev.slice(0, -1));
-        } else if (isPrintable) {
-          setter((prev) => (prev + input).slice(0, maxLength));
-        }
-      };
-
       if (formField === "title") {
         if (formError) setFormError(null);
-        applyTextKey(setTitleText, MAX_TASK_TITLE_LENGTH);
+        setTitleText((prev) =>
+          applyTextInput(prev, input, key, MAX_TASK_TITLE_LENGTH),
+        );
       } else if (formField === "tag" && isCustomTagSelected) {
-        applyTextKey(setCustomTagText, 20);
+        handleCustomInput(input, key);
       }
       return;
     }

@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { padStr, getNextSessionType, formatTime } from "./helpers";
+import {
+  padStr,
+  getNextSessionType,
+  formatTime,
+  applyTextInput,
+} from "./helpers";
 
 describe("helpers", () => {
   describe("padStr", () => {
@@ -43,6 +48,25 @@ describe("helpers", () => {
       expect(getNextSessionType("work", 3)).toBe("longBreak"); // 4th finishes
       expect(getNextSessionType("work", 7)).toBe("longBreak"); // 8th finishes
       expect(getNextSessionType("work", 11)).toBe("longBreak"); // 12th finishes
+    });
+  });
+
+  describe("applyTextInput", () => {
+    it("appends printable characters up to maxLength and handles backspace/delete", () => {
+      let buf = applyTextInput("", "Fix ", {}, 10);
+      buf = applyTextInput(buf, "auth bug!!", {}, 10);
+      expect(buf).toBe("Fix auth b");
+
+      buf = applyTextInput(buf, "", { backspace: true }, 10);
+      expect(buf).toBe("Fix auth ");
+
+      buf = applyTextInput(buf, "", { delete: true }, 10);
+      expect(buf).toBe("Fix auth");
+    });
+
+    it("ignores ctrl/meta shortcuts and non-printable sequences", () => {
+      expect(applyTextInput("abc", "c", { ctrl: true }, 10)).toBe("abc");
+      expect(applyTextInput("abc", "\t", {}, 10)).toBe("abc");
     });
   });
 });

@@ -9,3 +9,4 @@ export * from "./ActivityHeatmap";
 export * from "./StackedBarChart";
 export * from "./TaskRow";
 export * from "./TaskForm";
+export * from "./TextInput";

@@ -1,6 +1,8 @@
 import React from "react";
 import { Box, Text } from "ink";
 import { useTheme } from "@hooks";
+import type { TextInputState } from "@utils";
+import { TextInput } from "./TextInput";
 
 type FormRowProps = {
   label: string;
@@ -9,6 +11,8 @@ type FormRowProps = {
   color?: string;
   showArrows?: boolean;
   isFocused?: boolean; // highlight indicating it accepts direct input
+  textState?: TextInputState | undefined;
+  placeholder?: string | undefined;
 };
 
 export const FormRow = ({
@@ -18,6 +22,8 @@ export const FormRow = ({
   color,
   showArrows = true,
   isFocused = false,
+  textState,
+  placeholder,
 }: FormRowProps) => {
   const theme = useTheme();
   const activeColor = color || theme.primary;
@@ -34,7 +40,14 @@ export const FormRow = ({
         {leftArrow}
       </Text>
       <Box minWidth={30} flexGrow={1} justifyContent="flex-start">
-        {isFocused ? (
+        {textState !== undefined ? (
+          <TextInput
+            state={textState}
+            placeholder={placeholder ?? ""}
+            isActive={isActive}
+            isFocused={isFocused}
+          />
+        ) : isFocused ? (
           <Text color={theme.primary} bold={isActive}>
             {value}
             <Text color={theme.primary} dimColor>

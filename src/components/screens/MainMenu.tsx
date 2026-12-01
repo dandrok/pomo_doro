@@ -19,10 +19,10 @@ export const MainMenu = ({ onSelect }: MainMenuProps) => {
 
   const items: MenuItems[] = menuItems.map((item) => {
     if (item.value === "todo" && tasks.length > 0) {
-      return { ...item, label: `Todo (${doneCount}/${tasks.length})` };
+      return { ...item, label: `Todo [${doneCount}/${tasks.length}]` };
     }
     if (item.value === "resume" && continueHint) {
-      return { ...item, label: `Continue (${continueHint})` };
+      return { ...item, label: `Continue [${continueHint}]` };
     }
     return item;
   });

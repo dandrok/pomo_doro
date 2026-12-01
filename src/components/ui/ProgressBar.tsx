@@ -154,7 +154,7 @@ export const ProgressBar = ({
               </Text>
               {tag ? <Text color={activeTheme.secondary}>[{tag}]</Text> : null}
               {taskProgress ? (
-                <Text color={activeTheme.primary}>({taskProgress})</Text>
+                <Text color={activeTheme.primary}>[{taskProgress}]</Text>
               ) : null}
             </Box>
           ) : (
@@ -180,7 +180,7 @@ export const ProgressBar = ({
           )}
           <Box gap={1}>
             <Text color={isPaused ? activeTheme.primary : activeTheme.success}>
-              {isPaused ? "⏸" : "▶"}
+              {isPaused ? "||" : "▶"}
             </Text>
             <Text color={isPaused ? activeTheme.primary : activeTheme.success}>
               {isPaused

@@ -279,16 +279,22 @@ export const usePomodoroSession = (props: UsePomodoroSessionProps) => {
     });
   }, []);
 
-  const switchTask = useCallback((next: TaskUpdatePayload) => {
-    const session = sessionRef.current;
-    if (!session) {
-      void sendSetTask(next).then((response) => {
-        if (response?.ok) setState(response.state);
-      });
-      return;
-    }
-    session.setTask(next);
-  }, []);
+  const switchTask = useCallback(
+    async (next: TaskUpdatePayload): Promise<boolean> => {
+      const session = sessionRef.current;
+      if (!session) {
+        const response = await sendSetTask(next);
+        if (response?.ok) {
+          setState(response.state);
+          return true;
+        }
+        return false;
+      }
+      session.setTask(next);
+      return true;
+    },
+    [],
+  );
 
   return {
     secondsRemaining: state.secondsRemaining,

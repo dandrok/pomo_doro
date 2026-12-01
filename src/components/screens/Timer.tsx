@@ -73,6 +73,7 @@ export const Timer = ({
       "sessions",
   );
   const [doneTaskId, setDoneTaskId] = useState<string | null>(null);
+  const [taskError, setTaskError] = useState<string | null>(null);
 
   const storedTasks = config.get("tasks") ?? [];
   const activeTask = liveTaskId
@@ -90,17 +91,23 @@ export const Timer = ({
       setTaskDone(config.get("tasks") ?? [], activeTask.id, true),
     );
     setDoneTaskId(activeTask.id);
+    setTaskError(null);
   };
 
-  const dropLinkedTask = () => {
+  const dropLinkedTask = async () => {
     if (!activeTask) return;
-    config.set("tasks", deleteTask(config.get("tasks") ?? [], activeTask.id));
-    switchTask({
+    const unlinked = await switchTask({
       taskId: undefined,
       tag: liveTag,
       description: undefined,
     });
+    if (!unlinked) {
+      setTaskError("Could not unlink task from the running session.");
+      return;
+    }
+    config.set("tasks", deleteTask(config.get("tasks") ?? [], activeTask.id));
     setDoneTaskId(null);
+    setTaskError(null);
   };
 
   const toggleGoalDisplay = () => {
@@ -131,7 +138,7 @@ export const Timer = ({
     if (input === "a") toggleAutoTransition();
     if (input === "g") toggleGoalDisplay();
     if (input === "d" && hasPendingTask) markTaskDone();
-    if (input === "x" && hasPendingTask) dropLinkedTask();
+    if (input === "x" && hasPendingTask) void dropLinkedTask();
     if (key.escape && onBack) onBack();
   });
 
@@ -192,10 +199,10 @@ export const Timer = ({
 
   return (
     <Box flexDirection="column" gap={1} padding={1}>
-      {error ? (
-        // The clock could not be claimed - an unsafe socket directory, most
-        // likely. Saying so beats showing a countdown that will never move.
-        <Text color="red">{error}</Text>
+      {error || taskError ? (
+        // The clock could not be claimed, or unlinking a task over the socket
+        // failed; surface that rather than silently mutating task state.
+        <Text color="red">{error ?? taskError}</Text>
       ) : null}
       {isHelpOpen ? (
         <HelpOverlay controls={controls} />

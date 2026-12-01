@@ -30,6 +30,7 @@ const ESCAPE = "\u001B";
 const ENTER = "\r";
 const TAB = "\t";
 const DOWN_ARROW = "\u001B[B";
+const CTRL_SHIFT_LEFT = "\u001B[1;6D";
 
 const sampleTask = (overrides: Partial<Task> = {}): Task => ({
   id: "t1",
@@ -128,5 +129,28 @@ describe("useTodoScreen", () => {
     press(emitter, "a");
     expect(props.onBack).not.toHaveBeenCalled();
     expect(result.current.screen.mode).toBe("list");
+  });
+
+  it("supports cursor word selection and replacement inside task title", () => {
+    const props = makeProps();
+    const { result } = renderHook(() => ({
+      screen: useTodoScreen(props),
+      stdin: useStdin(),
+    }));
+    const emitter = getEventEmitter(result.current.stdin);
+
+    press(emitter, "a");
+    press(emitter, "hello world");
+    press(emitter, CTRL_SHIFT_LEFT);
+    expect(result.current.screen.titleState.selectionAnchor).toBe(11);
+    expect(result.current.screen.titleState.cursor).toBe(6);
+
+    press(emitter, "pomo");
+    press(emitter, ENTER);
+
+    expect(props.onAddTask).toHaveBeenCalledWith({
+      title: "hello pomo",
+      tag: "General",
+    });
   });
 });

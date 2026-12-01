@@ -43,8 +43,9 @@ export const Todo = ({ onStartTask, onBack }: TodoProps) => {
           },
           {
             key: "◀/▶",
-            label: "tag",
-            description: "Cycles available tags",
+            label: "tag/cursor",
+            description:
+              "Moves the text cursor or cycles tags (supports Ctrl/Shift selection)",
           },
           {
             key: "enter",
@@ -98,9 +99,11 @@ export const Todo = ({ onStartTask, onBack }: TodoProps) => {
       {screen.mode === "add" ? (
         <TaskForm
           formField={screen.formField}
-          titleText={screen.titleText}
+          titleState={screen.titleState}
+          customTagState={screen.customTagState}
           displayTag={screen.displayTag}
           isCustomTagSelected={screen.isCustomTagSelected}
+          canCycleTagArrows={screen.canCycleTagArrows}
           formError={screen.formError}
         />
       ) : tasks.length === 0 ? (

@@ -2,34 +2,36 @@ import { useState, useCallback } from "react";
 import {
   CUSTOM_TAG_OPTION,
   getAvailableTags,
-  applyTextInput,
-  type TextKeyModifiers,
+  type TextEditorKey,
+  type TextInputState,
 } from "@utils";
+import { useTextInput } from "./useTextInput";
 
 export const MAX_CUSTOM_TAG_LENGTH = 20;
 
-/** Reusable tag selector + inline `[Custom...]` buffer state shared across forms. */
+const resolveInitialState = (list: string[], tagName?: string) => {
+  if (!tagName) return { index: 0, custom: "" };
+  const exact = list.indexOf(tagName);
+  if (exact !== -1) return { index: exact, custom: "" };
+  const customIdx = list.indexOf(CUSTOM_TAG_OPTION);
+  return {
+    index: customIdx !== -1 ? customIdx : 0,
+    custom: tagName,
+  };
+};
+
+/** Reusable tag selector + inline `[Custom...]` editor state shared across forms. */
 export const useTagPicker = (initialTag?: string) => {
   const [tagList, setTagList] = useState<string[]>(getAvailableTags);
-
-  const resolveInitialState = (list: string[], tagName?: string) => {
-    if (!tagName) return { index: 0, custom: "" };
-    const exact = list.indexOf(tagName);
-    if (exact !== -1) return { index: exact, custom: "" };
-    const customIdx = list.indexOf(CUSTOM_TAG_OPTION);
-    return {
-      index: customIdx !== -1 ? customIdx : 0,
-      custom: tagName,
-    };
-  };
-
   const initial = resolveInitialState(tagList, initialTag);
   const [tagIndex, setTagIndex] = useState(initial.index);
-  const [customTagText, setCustomTagText] = useState(initial.custom);
+  const customTag = useTextInput(initial.custom, MAX_CUSTOM_TAG_LENGTH);
 
   const isCustomTagSelected = tagList[tagIndex] === CUSTOM_TAG_OPTION;
+  const canCycleWithArrows =
+    !isCustomTagSelected || customTag.state.value.length === 0;
   const displayTag = isCustomTagSelected
-    ? customTagText || "Type custom tag..."
+    ? customTag.state.value || "Start typing custom tag..."
     : (tagList[tagIndex] ?? "General");
 
   const cycleTag = useCallback(
@@ -53,38 +55,41 @@ export const useTagPicker = (initialTag?: string) => {
     (tagName?: string) => {
       const next = resolveInitialState(tagList, tagName);
       setTagIndex(next.index);
-      setCustomTagText(next.custom);
+      customTag.setValue(next.custom);
     },
-    [tagList],
+    [tagList, customTag],
   );
 
-  const refreshTags = useCallback((tagName?: string) => {
-    const fresh = getAvailableTags();
-    setTagList(fresh);
-    const next = resolveInitialState(fresh, tagName);
-    setTagIndex(next.index);
-    setCustomTagText(next.custom);
-  }, []);
+  const refreshTags = useCallback(
+    (tagName?: string) => {
+      const fresh = getAvailableTags();
+      setTagList(fresh);
+      const next = resolveInitialState(fresh, tagName);
+      setTagIndex(next.index);
+      customTag.setValue(next.custom);
+    },
+    [customTag],
+  );
 
   const handleCustomInput = useCallback(
-    (input: string, key: TextKeyModifiers) => {
-      if (!isCustomTagSelected) return;
-      setCustomTagText((prev) =>
-        applyTextInput(prev, input, key, MAX_CUSTOM_TAG_LENGTH),
-      );
+    (input: string, key: TextEditorKey): TextInputState => {
+      if (!isCustomTagSelected) return customTag.state;
+      return customTag.handleKey(input, key);
     },
-    [isCustomTagSelected],
+    [isCustomTagSelected, customTag],
   );
 
   const resolveTag = useCallback((): string => {
     if (isCustomTagSelected) {
-      return customTagText.trim() || "General";
+      return customTag.state.value.trim() || "General";
     }
     return tagList[tagIndex] ?? "General";
-  }, [isCustomTagSelected, customTagText, tagList, tagIndex]);
+  }, [isCustomTagSelected, customTag.state.value, tagList, tagIndex]);
 
   return {
     isCustomTagSelected,
+    canCycleWithArrows,
+    customTagState: customTag.state,
     displayTag,
     cycleTag,
     cycleConcreteTag,

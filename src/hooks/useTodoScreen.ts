@@ -1,12 +1,9 @@
 import { useState } from "react";
 import { useInput } from "ink";
 import type { Task } from "@types";
-import {
-  MAX_TASK_TITLE_LENGTH,
-  applyTextInput,
-  type CreateTaskInput,
-} from "@utils";
+import { MAX_TASK_TITLE_LENGTH, type CreateTaskInput } from "@utils";
 import { useTagPicker } from "./useTagPicker";
+import { useTextInput } from "./useTextInput";
 
 export type TodoMode = "list" | "add";
 export type TodoFormField = "title" | "tag";
@@ -49,10 +46,12 @@ export const useTodoScreen = ({
   );
 
   const [formField, setFormField] = useState<TodoFormField>("title");
-  const [titleText, setTitleText] = useState("");
+  const title = useTextInput("", MAX_TASK_TITLE_LENGTH);
   const [formError, setFormError] = useState<string | null>(null);
   const {
     isCustomTagSelected,
+    canCycleWithArrows,
+    customTagState,
     displayTag,
     cycleTag,
     cycleConcreteTag,
@@ -67,13 +66,13 @@ export const useTodoScreen = ({
   const openAddForm = () => {
     refreshTags();
     setFormField("title");
-    setTitleText("");
+    title.setValue("");
     setFormError(null);
     setMode("add");
   };
 
   const submitForm = () => {
-    const trimmedTitle = titleText.trim();
+    const trimmedTitle = title.state.value.trim();
     if (!trimmedTitle) {
       setFormError("Title cannot be empty");
       return;
@@ -86,7 +85,7 @@ export const useTodoScreen = ({
   };
 
   useInput((input, key) => {
-    if (isHelpOpen) return;
+    if (isHelpOpen || key.eventType === "release") return;
 
     if (mode === "add") {
       if (key.escape) {
@@ -106,24 +105,26 @@ export const useTodoScreen = ({
         submitForm();
         return;
       }
-      if (formField === "tag") {
-        if (key.leftArrow) {
-          cycleTag(-1);
-          return;
-        }
-        if (key.rightArrow) {
-          cycleTag(1);
-          return;
-        }
-      }
 
       if (formField === "title") {
-        if (formError) setFormError(null);
-        setTitleText((prev) =>
-          applyTextInput(prev, input, key, MAX_TASK_TITLE_LENGTH),
-        );
-      } else if (formField === "tag" && isCustomTagSelected) {
-        handleCustomInput(input, key);
+        const next = title.handleKey(input, key);
+        if (formError && next.value.trim()) setFormError(null);
+        return;
+      }
+
+      if (formField === "tag") {
+        if (
+          (key.leftArrow || key.rightArrow) &&
+          canCycleWithArrows &&
+          !key.shift &&
+          !key.ctrl
+        ) {
+          cycleTag(key.leftArrow ? -1 : 1);
+          return;
+        }
+        if (isCustomTagSelected) {
+          handleCustomInput(input, key);
+        }
       }
       return;
     }
@@ -172,7 +173,9 @@ export const useTodoScreen = ({
     mode,
     selectedIndex: clampedSelectedIndex,
     formField,
-    titleText,
+    titleState: title.state,
+    customTagState,
+    canCycleTagArrows: canCycleWithArrows,
     displayTag,
     isCustomTagSelected,
     formError,

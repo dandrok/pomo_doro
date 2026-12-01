@@ -33,6 +33,8 @@ const ESCAPE = "\u001B";
 const ENTER = "\r";
 const DOWN_ARROW = "\u001B[B";
 const RIGHT_ARROW = "\u001B[C";
+const LEFT_ARROW = "\u001B[D";
+const SHIFT_LEFT = "\u001B[1;2D";
 
 const baseProps = {
   initialFocus: 25,
@@ -129,5 +131,42 @@ describe("useSessionSetup", () => {
     press(emitter, RIGHT_ARROW);
     expect(result.current.setup.displayTask).toBe("None (manual)");
     expect(result.current.setup.descriptionText).toBe("");
+  });
+
+  it("supports cursor navigation and selection inside custom tag and description", () => {
+    const onStart = vi.fn();
+    const { result } = renderHook(() => ({
+      setup: useSessionSetup({
+        ...baseProps,
+        onStart,
+        onCancel: vi.fn(),
+      }),
+      stdin: useStdin(),
+    }));
+    const emitter = getEventEmitter(result.current.stdin);
+
+    // Move to tag -> cycle left once from index 0 wraps to [Custom...]
+    press(emitter, DOWN_ARROW);
+    press(emitter, DOWN_ARROW);
+    press(emitter, DOWN_ARROW);
+    expect(result.current.setup.activeField).toBe("tag");
+
+    press(emitter, LEFT_ARROW);
+    expect(result.current.setup.isCustomTagSelected).toBe(true);
+
+    press(emitter, "Rust");
+    press(emitter, SHIFT_LEFT);
+    press(emitter, SHIFT_LEFT);
+    press(emitter, "by");
+    expect(result.current.setup.customTagState.value).toBe("Ruby");
+
+    // Move to description and edit mid-string
+    press(emitter, DOWN_ARROW);
+    expect(result.current.setup.activeField).toBe("description");
+    press(emitter, "hello");
+    press(emitter, LEFT_ARROW);
+    press(emitter, LEFT_ARROW);
+    press(emitter, "!");
+    expect(result.current.setup.descriptionText).toBe("hel!lo");
   });
 });

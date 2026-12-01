@@ -1,22 +1,27 @@
 import { Box, Text } from "ink";
 import { useTheme } from "@hooks";
 import type { TodoFormField } from "@hooks";
+import type { TextInputState } from "@utils";
 import { FormRow } from "./FormRow";
 
 type TaskFormProps = {
   formField: TodoFormField;
-  titleText: string;
+  titleState: TextInputState;
+  customTagState: TextInputState;
   displayTag: string;
   isCustomTagSelected: boolean;
+  canCycleTagArrows: boolean;
   formError: string | null;
 };
 
 /** Compact two-field drawer for adding a task to the Todo list. */
 export const TaskForm = ({
   formField,
-  titleText,
+  titleState,
+  customTagState,
   displayTag,
   isCustomTagSelected,
+  canCycleTagArrows,
   formError,
 }: TaskFormProps) => {
   const theme = useTheme();
@@ -30,18 +35,21 @@ export const TaskForm = ({
       </Box>
       <FormRow
         label="Title"
-        value={titleText || "Type task title..."}
+        value={titleState.value}
+        textState={titleState}
+        placeholder="Start typing task title..."
         isActive={formField === "title"}
-        color={titleText ? theme.text : theme.muted}
         showArrows={false}
         isFocused={formField === "title"}
       />
       <FormRow
         label="Tag"
         value={displayTag}
+        textState={isCustomTagSelected ? customTagState : undefined}
+        placeholder="Start typing custom tag..."
         isActive={formField === "tag"}
         color={theme.secondary}
-        showArrows={!isCustomTagSelected}
+        showArrows={canCycleTagArrows}
         isFocused={formField === "tag" && isCustomTagSelected}
       />
       {formError && (

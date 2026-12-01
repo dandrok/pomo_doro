@@ -8,10 +8,10 @@ import {
   pruneStaleTasks,
   getActiveTasks,
   getTodayDate,
-  applyTextInput,
 } from "@utils";
 import type { Task } from "@types";
 import { useTagPicker } from "./useTagPicker";
+import { useTextInput } from "./useTextInput";
 
 export type Field =
   | "focus"
@@ -87,15 +87,16 @@ export const useSessionSetup = ({
 
   const {
     isCustomTagSelected,
+    canCycleWithArrows,
+    customTagState,
     displayTag,
     cycleTag,
+    cycleConcreteTag,
     setTagByName,
     handleCustomInput,
     resolveTag,
   } = useTagPicker(selectedTask?.tag);
-  const [descriptionText, setDescriptionText] = useState(
-    () => selectedTask?.title ?? "",
-  );
+  const description = useTextInput(selectedTask?.title ?? "", 50);
 
   const [activeIdx, setActiveIdx] = useState(
     startFocusedOnStartButton ? fields.length - 1 : 0,
@@ -108,10 +109,10 @@ export const useSessionSetup = ({
     const task = taskOptions[nextIdx] ?? null;
     if (task) {
       setTagByName(task.tag);
-      setDescriptionText(task.title);
+      description.setValue(task.title);
     } else {
       setTagByName();
-      setDescriptionText("");
+      description.setValue("");
     }
   };
 
@@ -143,13 +144,13 @@ export const useSessionSetup = ({
       shortVal,
       longVal,
       finalTag,
-      descriptionText.trim(),
+      description.state.value.trim(),
       selectedTask?.id,
     );
   };
 
   useInput((input, key) => {
-    if (isHelpOpen) return;
+    if (isHelpOpen || key.eventType === "release") return;
 
     if (key.upArrow) {
       setActiveIdx((prev) => (prev === 0 ? fields.length - 1 : prev - 1));
@@ -172,6 +173,41 @@ export const useSessionSetup = ({
       return;
     }
 
+    if (activeField === "description") {
+      const prevValue = description.state.value;
+      const next = description.handleKey(input, key);
+      if (next.value !== prevValue) {
+        setTaskOptionIdx(taskOptions.length - 1);
+      }
+      return;
+    }
+
+    if (activeField === "tag") {
+      if (key.tab) {
+        setTaskOptionIdx(taskOptions.length - 1);
+        cycleConcreteTag();
+        return;
+      }
+      if (
+        (key.leftArrow || key.rightArrow) &&
+        canCycleWithArrows &&
+        !key.shift &&
+        !key.ctrl
+      ) {
+        setTaskOptionIdx(taskOptions.length - 1);
+        cycleTag(key.leftArrow ? -1 : 1);
+        return;
+      }
+      if (isCustomTagSelected) {
+        const prevValue = customTagState.value;
+        const next = handleCustomInput(input, key);
+        if (next.value !== prevValue) {
+          setTaskOptionIdx(taskOptions.length - 1);
+        }
+      }
+      return;
+    }
+
     if (key.leftArrow || key.rightArrow) {
       const delta = key.leftArrow ? -1 : 1;
       if (isDurationField(activeField)) {
@@ -180,19 +216,7 @@ export const useSessionSetup = ({
         const nextIdx =
           (taskOptionIdx + delta + taskOptions.length) % taskOptions.length;
         selectTaskOption(nextIdx);
-      } else if (activeField === "tag") {
-        setTaskOptionIdx(taskOptions.length - 1);
-        cycleTag(delta);
       }
-      return;
-    }
-
-    if (activeField === "tag" && isCustomTagSelected) {
-      setTaskOptionIdx(taskOptions.length - 1);
-      handleCustomInput(input, key);
-    } else if (activeField === "description") {
-      setTaskOptionIdx(taskOptions.length - 1);
-      setDescriptionText((prev) => applyTextInput(prev, input, key, 50));
     }
   });
 
@@ -202,7 +226,10 @@ export const useSessionSetup = ({
     hasTasks,
     displayTask,
     displayTag,
-    descriptionText,
+    customTagState,
+    canCycleTagArrows: canCycleWithArrows,
+    descriptionText: description.state.value,
+    descriptionState: description.state,
     isCustomTagSelected,
   };
 };

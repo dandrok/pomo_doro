@@ -29,7 +29,9 @@ export const SessionSetup = (props: SessionSetupProps) => {
     hasTasks,
     displayTask,
     displayTag,
-    descriptionText,
+    customTagState,
+    canCycleTagArrows,
+    descriptionState,
     isCustomTagSelected,
   } = useSessionSetup({ ...props, isHelpOpen });
   const theme = useTheme();
@@ -87,18 +89,22 @@ export const SessionSetup = (props: SessionSetupProps) => {
       label: "Tag / Category",
       value: displayTag,
       color: theme.secondary,
-      showArrows: !isCustomTagSelected,
+      showArrows: canCycleTagArrows,
       isFocused: isCustomTagSelected,
+      textState: isCustomTagSelected ? customTagState : undefined,
+      placeholder: "Start typing custom tag...",
     },
     {
       field: "description" as Field,
       label: "Description",
-      value: descriptionText || "Optional comment...",
+      value: descriptionState.value,
       color: theme.muted,
       showArrows: false,
       isFocused: true,
+      textState: descriptionState,
+      placeholder: "Start typing comment...",
     },
-  ] as const;
+  ];
 
   const isStartActive = activeField === "start";
 
@@ -114,13 +120,15 @@ export const SessionSetup = (props: SessionSetupProps) => {
         },
         {
           key: "◀/▶",
-          label: "adjust values/tag",
-          description: "Adjusts the highlighted value, or cycles between tags",
+          label: "adjust/cursor",
+          description:
+            "Adjusts values, cycles tags, or moves the cursor inside text fields",
         },
         {
           key: "typing",
-          label: "auto-inputs",
-          description: "Types a custom tag or description directly",
+          label: "edit text",
+          description:
+            "Types into text fields (supports Ctrl+Arrow words and Shift+Arrow select)",
         },
         {
           key: "enter",
@@ -145,6 +153,8 @@ export const SessionSetup = (props: SessionSetupProps) => {
             color={row.color}
             showArrows={row.showArrows}
             isFocused={activeField === row.field && row.isFocused}
+            textState={"textState" in row ? row.textState : undefined}
+            placeholder={"placeholder" in row ? row.placeholder : undefined}
           />
         ))}
       </Box>

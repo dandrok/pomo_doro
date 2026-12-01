@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- git-cliff: end of header -->
 
+## [1.19.0] - 2026-12-01
+
+### ✨ Features
+- **todo**: Add Task types, tag helpers, and pure todo logic
+- **core**: Link Session and set-task IPC to optional active task
+- **hooks**: Add useTasks, useTodoScreen, and SessionSetup task picker
+- **ui**: Add Todo screen, New Session/Continue menu, and Timer task actions
+- **cli**: Add add, todo, done commands and --task launch
+- **input**: Add shared textEditor reducer, useTextInput hook, and TextInput UI
+- **ui**: Wire shared TextInput across Todo, SessionSetup, and custom tags
+### 🐛 Bug Fixes
+- **ui**: Align FormRow value column with left arrow gutter
+- **core**: Unlink completed tasks on transition and deduplicate done load
+- **timer**: Await task unlink before deleting active todo item
+- **todo**: Preserve reopened tasks, bounds navigation, and full task metadata
+- **cli**: Preserve session overrides when launching --task without --work
+- **input**: Support printable Unicode text and UTF-16 surrogate backspace
+- **app**: Sanitize non-positive stored durations in defaultDurations
+- **core**: Unlink deleted tasks on transition and guard Timer link display
+### 🛠 Refactoring
+- **hooks**: Extract shared useTagPicker and applyTextInput helpers
+### 📚 Documentation
+- Document Todo list, New Session, Continue, and CLI commands
+- Document shared TextInput and textEditor modules
+- Update controls table and VHS demo for Todo workflow
+### 🧪 Testing
+- Isolate config store across parallel Vitest workers
+### 🎨 Styling
+- **ui**: Use terminal brackets in menu and ASCII pause symbol
+### 🧹 Maintenance
+- **ci**: Re-initialize @dandrok/ai-review from latest
+## [1.18.1] - 2026-11-26
+
 ## [1.18.1] - 2026-11-26
 
 ### 🐛 Bug Fixes

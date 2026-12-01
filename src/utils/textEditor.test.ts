@@ -76,4 +76,19 @@ describe("textEditor", () => {
     const s = createTextState("abc");
     expect(applyTextEditorKey(s, "x", { eventType: "release" }, 10)).toBe(s);
   });
+
+  it("accepts printable Unicode/pasted strings, rejects control breaks, and backspaces surrogate pairs", () => {
+    let s = createTextState("");
+    s = applyTextEditorKey(s, "Zażółć gęślą 🔥", {}, 40);
+    expect(s.value).toBe("Zażółć gęślą 🔥");
+
+    // Control characters / newlines are ignored
+    expect(applyTextEditorKey(s, "a\nb", {}, 40)).toBe(s);
+    expect(applyTextEditorKey(s, "\t", {}, 40)).toBe(s);
+    expect(applyTextEditorKey(s, "\u2028", {}, 40)).toBe(s);
+
+    // Single backspace deletes both UTF-16 code units of the astral emoji
+    s = applyTextEditorKey(s, "", { backspace: true }, 40);
+    expect(s.value).toBe("Zażółć gęślą ");
+  });
 });

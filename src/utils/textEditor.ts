@@ -53,6 +53,34 @@ const nextWordBoundary = (text: string, cursor: number): number => {
   return i;
 };
 
+const prevCodePointStart = (text: string, cursor: number): number => {
+  if (cursor <= 0) return 0;
+  if (cursor >= 2) {
+    const low = text.charCodeAt(cursor - 1);
+    const high = text.charCodeAt(cursor - 2);
+    if (low >= 0xdc00 && low <= 0xdfff && high >= 0xd800 && high <= 0xdbff) {
+      return cursor - 2;
+    }
+  }
+  return cursor - 1;
+};
+
+const isPrintableText = (input: string): boolean => {
+  if (input.length === 0) return false;
+  for (const ch of input) {
+    const cp = ch.codePointAt(0)!;
+    if (
+      cp <= 0x1f ||
+      (cp >= 0x7f && cp <= 0x9f) ||
+      cp === 0x2028 ||
+      cp === 0x2029
+    ) {
+      return false;
+    }
+  }
+  return true;
+};
+
 const moveCursor = (
   state: TextInputState,
   nextCursor: number,
@@ -149,7 +177,7 @@ export const applyTextEditorKey = (
     if (state.cursor === 0) return state;
     const start = key.ctrl
       ? prevWordBoundary(state.value, state.cursor)
-      : state.cursor - 1;
+      : prevCodePointStart(state.value, state.cursor);
     return replaceRange(state, start, state.cursor, "", maxLength);
   }
 
@@ -164,7 +192,7 @@ export const applyTextEditorKey = (
     return replaceRange(state, state.cursor, end, "", maxLength);
   }
 
-  if (!key.ctrl && !key.meta && input.length >= 1 && /^[ -~]+$/.test(input)) {
+  if (!key.ctrl && !key.meta && isPrintableText(input)) {
     const start = selection ? selection[0] : state.cursor;
     const end = selection ? selection[1] : state.cursor;
     return replaceRange(state, start, end, input, maxLength);

@@ -23,6 +23,7 @@ export type Verb =
   | "add"
   | "todo"
   | "done"
+  | "update"
   | "version"
   | typeof HEADLESS_VERB;
 
@@ -32,6 +33,7 @@ const VERBS: readonly string[] = [
   "add",
   "todo",
   "done",
+  "update",
   "version",
   HEADLESS_VERB,
 ];
@@ -84,7 +86,7 @@ export const parseCliArgs = (args: string[]): ParsedArgs => {
   if (first !== undefined && !first.startsWith("-")) {
     if (!isVerb(first)) {
       throw new Error(
-        `Unknown command: ${first}. Valid commands are: start, add, todo, done, ${CONTROL_VERBS.join(", ")}, version.`,
+        `Unknown command: ${first}. Valid commands are: start, add, todo, done, ${CONTROL_VERBS.join(", ")}, update, version.`,
       );
     }
     verb = first;
@@ -178,7 +180,7 @@ export const parseCliArgs = (args: string[]): ParsedArgs => {
     return base;
   }
 
-  if (verb === "todo") {
+  if (verb === "todo" || verb === "update") {
     return base;
   }
 

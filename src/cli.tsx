@@ -17,6 +17,7 @@ import {
   runAddTaskCommand,
   runTodoCommand,
   runDoneTaskCommand,
+  runUpdateCommand,
   resolveTaskByIndex,
   isCommand,
 } from "./core";
@@ -40,6 +41,7 @@ Commands:
   skip                        Skip to the next phase
   reset                       Restart the current phase
   stop                        End the running session
+  update                      Update Pomo Doro to the latest version
   version                     Print the version details
 
 Options:
@@ -99,6 +101,10 @@ const main = async (): Promise<void> => {
 
   if (verb === "done" && taskIndex !== undefined) {
     process.exit(runDoneTaskCommand(taskIndex, json ?? false));
+  }
+
+  if (verb === "update") {
+    process.exit(await runUpdateCommand(json ?? false));
   }
 
   if (verb === HEADLESS_VERB) {

@@ -1,12 +1,13 @@
-import { Layout, ThemeSelect } from "@ui";
+import { Layout, ThemeSelect, UpdateBanner } from "@ui";
 import { menuItems, config, pruneStaleTasks, getTodayDate } from "@utils";
-import type { MenuItems } from "@types";
+import type { MenuItems, UpdateInfo } from "@types";
 
 type MainMenuProps = {
   onSelect: (item: MenuItems) => void;
+  updateInfo?: UpdateInfo | null | undefined;
 };
 
-export const MainMenu = ({ onSelect }: MainMenuProps) => {
+export const MainMenu = ({ onSelect, updateInfo }: MainMenuProps) => {
   const tasks = pruneStaleTasks(config.get("tasks") ?? [], getTodayDate());
   const doneCount = tasks.filter((t) => t.done).length;
   const session = config.get("activeSession");
@@ -30,6 +31,9 @@ export const MainMenu = ({ onSelect }: MainMenuProps) => {
   return (
     <Layout title="Pomo Doro">
       <ThemeSelect items={items} onSelect={onSelect} />
+      {updateInfo && (
+        <UpdateBanner latestVersion={updateInfo.latestVersion} marginTop={1} />
+      )}
     </Layout>
   );
 };

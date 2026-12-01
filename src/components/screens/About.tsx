@@ -1,6 +1,6 @@
 import { Box, Text, useInput } from "ink";
 import { Layout, HELP_CONTROL } from "@ui";
-import { useHelp } from "@hooks";
+import { useHelp, useTheme } from "@hooks";
 import {
   APP_VERSION,
   APP_AUTHOR,
@@ -8,13 +8,16 @@ import {
   APP_LINKS,
   TECHNOLOGIES,
 } from "@utils";
+import type { UpdateInfo } from "@types";
 
 type AboutProps = {
   onBack: () => void;
+  updateInfo?: UpdateInfo | null | undefined;
 };
 
-export const About = ({ onBack }: AboutProps) => {
+export const About = ({ onBack, updateInfo }: AboutProps) => {
   const { isHelpOpen, toggleHelp } = useHelp();
+  const theme = useTheme();
 
   useInput((input, key) => {
     if (isHelpOpen) return;
@@ -43,6 +46,12 @@ export const About = ({ onBack }: AboutProps) => {
       <Box flexDirection="column" marginBottom={1}>
         <Text>
           Version: <Text color="green">{APP_VERSION}</Text>
+          {updateInfo && (
+            <Text color={theme.primary}>
+              {" "}
+              (v{updateInfo.latestVersion} available — run `pomo update`)
+            </Text>
+          )}
         </Text>
         <Text>
           Author: <Text color="yellow">{APP_AUTHOR}</Text>

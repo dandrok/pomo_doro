@@ -1,0 +1,122 @@
+import { renderHook, act } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { useStdin } from "ink";
+import type { EventEmitter } from "node:events";
+import type { Task } from "@types";
+import { config } from "@utils";
+import { useTodoScreen } from "./useTodoScreen";
+
+const getEventEmitter = (stdin: ReturnType<typeof useStdin>) =>
+  (stdin as unknown as { internal_eventEmitter: EventEmitter })
+    .internal_eventEmitter;
+
+const press = (emitter: EventEmitter, data: string) => {
+  act(() => {
+    emitter.emit("input", data);
+  });
+};
+
+const ESCAPE = "\u001B";
+const ENTER = "\r";
+const TAB = "\t";
+const DOWN_ARROW = "\u001B[B";
+
+const sampleTask = (overrides: Partial<Task> = {}): Task => ({
+  id: "t1",
+  title: "Write parser tests",
+  tag: "Coding",
+  date: "2026-12-01",
+  done: false,
+  pomodorosCompleted: 0,
+  createdAt: "2026-12-01T08:00:00Z",
+  ...overrides,
+});
+
+describe("useTodoScreen", () => {
+  beforeEach(() => {
+    config.set("recentTags", []);
+  });
+
+  const makeProps = (overrides: Record<string, unknown> = {}) => ({
+    tasks: [
+      sampleTask({ id: "t1", title: "Task 1" }),
+      sampleTask({ id: "t2", title: "Task 2" }),
+    ],
+    onStartTask: vi.fn(),
+    onBack: vi.fn(),
+    onAddTask: vi.fn(() => sampleTask({ id: "t3", title: "New" })),
+    onToggleDone: vi.fn(),
+    onRemoveTask: vi.fn(),
+    ...overrides,
+  });
+
+  it("navigates list, starts task on Enter, toggles done, and deletes on x", () => {
+    const props = makeProps();
+    const { result } = renderHook(() => ({
+      screen: useTodoScreen(props),
+      stdin: useStdin(),
+    }));
+    const emitter = getEventEmitter(result.current.stdin);
+
+    press(emitter, DOWN_ARROW);
+    expect(result.current.screen.selectedIndex).toBe(1);
+
+    press(emitter, " ");
+    expect(props.onToggleDone).toHaveBeenCalledWith("t2");
+
+    press(emitter, "x");
+    expect(props.onRemoveTask).toHaveBeenCalledWith("t2");
+
+    press(emitter, ENTER);
+    expect(props.onStartTask).toHaveBeenCalledWith(props.tasks[1]);
+  });
+
+  it("opens add form on Enter when the list is empty", () => {
+    const props = makeProps({ tasks: [] });
+    const { result } = renderHook(() => ({
+      screen: useTodoScreen(props),
+      stdin: useStdin(),
+    }));
+    const emitter = getEventEmitter(result.current.stdin);
+
+    press(emitter, ENTER);
+    expect(result.current.screen.mode).toBe("add");
+  });
+
+  it("adds a task with Tab tag cycling and blocks empty title", () => {
+    const props = makeProps();
+    const { result } = renderHook(() => ({
+      screen: useTodoScreen(props),
+      stdin: useStdin(),
+    }));
+    const emitter = getEventEmitter(result.current.stdin);
+
+    press(emitter, "a");
+    press(emitter, ENTER);
+    expect(result.current.screen.formError).toBe("Title cannot be empty");
+
+    press(emitter, "Fix bug");
+    press(emitter, TAB);
+    press(emitter, ENTER);
+
+    expect(props.onAddTask).toHaveBeenCalledWith({
+      title: "Fix bug",
+      tag: "Coding",
+    });
+    expect(result.current.screen.mode).toBe("list");
+  });
+
+  it("ignores keys while help overlay is open", () => {
+    const props = makeProps({ isHelpOpen: true });
+    const { result } = renderHook(() => ({
+      screen: useTodoScreen(props),
+      stdin: useStdin(),
+    }));
+    const emitter = getEventEmitter(result.current.stdin);
+
+    press(emitter, ESCAPE);
+    press(emitter, "a");
+    expect(props.onBack).not.toHaveBeenCalled();
+    expect(result.current.screen.mode).toBe("list");
+  });
+});

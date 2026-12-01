@@ -1,0 +1,76 @@
+import { renderHook, act } from "@testing-library/react";
+import { describe, it, expect, beforeEach } from "vitest";
+import { config, getTodayDate } from "@utils";
+import { useTasks } from "./useTasks";
+
+describe("useTasks", () => {
+  beforeEach(() => {
+    config.set("tasks", []);
+    config.set("recentTags", []);
+  });
+
+  it("adds, toggles, and removes tasks", () => {
+    const { result } = renderHook(() => useTasks());
+
+    act(() => {
+      result.current.addTask({
+        title: "Write task hook tests",
+        tag: "Testing",
+      });
+    });
+
+    expect(result.current.tasks).toHaveLength(1);
+    expect(result.current.activeTasks).toHaveLength(1);
+    expect(config.get("recentTags")).toContain("Testing");
+
+    const id = result.current.tasks[0]!.id;
+
+    act(() => {
+      result.current.toggleDone(id);
+    });
+    expect(result.current.tasks[0]?.done).toBe(true);
+    expect(result.current.activeTasks).toHaveLength(0);
+
+    act(() => {
+      result.current.removeTask(id);
+    });
+    expect(result.current.tasks).toHaveLength(0);
+  });
+
+  it("ignores blank task titles and prunes stale prior-day completed tasks", () => {
+    const yesterdayDate = new Date(Date.now() - 86_400_000)
+      .toISOString()
+      .split("T")[0]!;
+
+    config.set("tasks", [
+      {
+        id: "old-done",
+        title: "Already finished",
+        tag: "General",
+        date: yesterdayDate,
+        done: true,
+        pomodorosCompleted: 1,
+        createdAt: "2026-01-01T00:00:00Z",
+      },
+      {
+        id: "old-open",
+        title: "Still open",
+        tag: "Coding",
+        date: yesterdayDate,
+        done: false,
+        pomodorosCompleted: 1,
+        createdAt: "2026-01-01T00:00:00Z",
+      },
+    ]);
+
+    const { result } = renderHook(() => useTasks());
+    expect(result.current.tasks.map((t) => t.id)).toEqual(["old-open"]);
+
+    act(() => {
+      expect(result.current.addTask({ title: "   " })).toBeNull();
+      result.current.addTask({ title: "New today", tag: "Learning" });
+    });
+
+    expect(result.current.tasks[1]?.date).toBe(getTodayDate());
+  });
+});

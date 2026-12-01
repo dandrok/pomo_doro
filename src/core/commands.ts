@@ -10,8 +10,15 @@ import {
   SHORT_BREAK_TIME,
   LONG_BREAK_TIME,
   HEADLESS_VERB,
+  createTask,
+  pruneStaleTasks,
+  getTodayDate,
+  setTaskDone,
+  formatTaskProgress,
+  recordRecentTag,
+  type AddTaskArgs,
 } from "@utils";
-import type { Mode } from "@types";
+import type { Mode, Task } from "@types";
 import { probeOwner, sendCommand, type CommandName } from "./client";
 import { claimOwnership, serve, shutdown } from "./server";
 import { Session, type SessionInit } from "./session";
@@ -23,6 +30,7 @@ export type StartOptions = {
   longBreak?: number | undefined;
   tag?: string | undefined;
   description?: string | undefined;
+  taskId?: string | undefined;
 };
 
 const MODE_LABELS: Record<Mode, string> = {
@@ -74,6 +82,7 @@ const resolveDurations = (options: StartOptions): SessionInit => {
         : (last?.longBreak ?? LONG_BREAK_TIME)),
     tag: options.tag ?? last?.tag,
     description: options.description ?? last?.description,
+    taskId: options.taskId,
     owner: "headless",
   };
 };
@@ -110,6 +119,7 @@ const headlessArgs = (options: StartOptions): string[] => {
   if (options.tag !== undefined) args.push("--tag", options.tag);
   if (options.description !== undefined)
     args.push("--description", options.description);
+  if (options.taskId !== undefined) args.push("--task-id", options.taskId);
   return args;
 };
 
@@ -211,5 +221,84 @@ export const runControlCommand = async (
         )}`
       : formatState(response.state),
   );
+  return 0;
+};
+
+const loadTasks = (): Task[] => {
+  const stored = config.get("tasks") ?? [];
+  const pruned = pruneStaleTasks(stored, getTodayDate());
+  if (pruned.length !== stored.length) {
+    config.set("tasks", pruned);
+  }
+  return pruned;
+};
+
+export const resolveTaskByIndex = (taskIndex: number): Task => {
+  const tasks = loadTasks();
+  const target = tasks[taskIndex - 1];
+  if (!target) {
+    throw new Error(
+      `Task #${taskIndex} not found. Run 'pomo todo' to see your tasks.`,
+    );
+  }
+  return target;
+};
+
+export const runAddTaskCommand = (
+  input: AddTaskArgs,
+  asJson = false,
+): number => {
+  const tasks = loadTasks();
+  const task = createTask(input, getTodayDate());
+  recordRecentTag(task.tag);
+  config.set("tasks", [...tasks, task]);
+
+  if (asJson) {
+    console.log(JSON.stringify(task, null, 2));
+    return 0;
+  }
+
+  console.log(`Added: [${task.tag}] ${task.title}`);
+  return 0;
+};
+
+export const runTodoCommand = (asJson = false): number => {
+  const tasks = loadTasks();
+
+  if (asJson) {
+    console.log(JSON.stringify({ tasks }, null, 2));
+    return 0;
+  }
+
+  if (tasks.length === 0) {
+    console.log('No tasks in Todo. Add one with `pomo add "<title>"`.');
+    return 0;
+  }
+
+  tasks.forEach((task, idx) => {
+    const check = task.done ? "[✓]" : "[ ]";
+    const progress = formatTaskProgress(task);
+    const suffix = progress ? ` ${progress}` : "";
+    console.log(`${idx + 1}. ${check} ${task.title} [${task.tag}]${suffix}`);
+  });
+  return 0;
+};
+
+export const runDoneTaskCommand = (
+  taskIndex: number,
+  asJson = false,
+): number => {
+  const tasks = loadTasks();
+  const target = resolveTaskByIndex(taskIndex);
+  const updated = setTaskDone(tasks, target.id, true);
+  config.set("tasks", updated);
+  const finished = updated.find((t) => t.id === target.id) ?? target;
+
+  if (asJson) {
+    console.log(JSON.stringify(finished, null, 2));
+    return 0;
+  }
+
+  console.log(`Done: [✓] ${finished.title} [${finished.tag}]`);
   return 0;
 };

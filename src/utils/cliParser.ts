@@ -207,6 +207,21 @@ export const parseCliArgs = (args: string[]): ParsedArgs => {
 
   if (focus === undefined) {
     if (taskIndex !== undefined) {
+      if (
+        shortBreak !== undefined ||
+        longBreak !== undefined ||
+        tag !== undefined ||
+        description !== undefined ||
+        taskId !== undefined
+      ) {
+        base.overrides = {
+          shortBreak,
+          longBreak,
+          tag,
+          description,
+          ...(taskId !== undefined ? { taskId } : {}),
+        };
+      }
       return base;
     }
     if (

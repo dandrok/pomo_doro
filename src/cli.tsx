@@ -134,11 +134,16 @@ const main = async (): Promise<void> => {
           description: sessionConfig.description ?? task.title,
         }
       : {
-          focus: last?.focus ?? FOCUS_TIME,
-          shortBreak: last?.shortBreak ?? SHORT_BREAK_TIME,
-          longBreak: last?.longBreak ?? LONG_BREAK_TIME,
-          tag: task.tag,
-          description: task.title,
+          focus: overrides?.focus ?? last?.focus ?? FOCUS_TIME,
+          shortBreak:
+            overrides?.shortBreak ?? last?.shortBreak ?? SHORT_BREAK_TIME,
+          longBreak:
+            overrides?.longBreak ??
+            (overrides?.shortBreak
+              ? overrides.shortBreak * 3
+              : (last?.longBreak ?? LONG_BREAK_TIME)),
+          tag: overrides?.tag ?? task.tag,
+          description: overrides?.description ?? task.title,
           taskId: task.id,
         };
   }

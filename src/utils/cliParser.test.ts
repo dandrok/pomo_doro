@@ -139,6 +139,28 @@ describe("cliParser", () => {
       taskIndex: 1,
     });
 
+    expect(
+      parseCliArgs([
+        "--task",
+        "1",
+        "-b",
+        "10",
+        "-t",
+        "DeepWork",
+        "-d",
+        "Part 2",
+      ]),
+    ).toEqual({
+      help: false,
+      taskIndex: 1,
+      overrides: {
+        shortBreak: 10,
+        longBreak: undefined,
+        tag: "DeepWork",
+        description: "Part 2",
+      },
+    });
+
     expect(parseCliArgs(["start", "--task", "2", "-w", "45"])).toEqual({
       help: false,
       verb: "start",

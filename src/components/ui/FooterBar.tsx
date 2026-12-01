@@ -21,7 +21,7 @@ export const FooterBar = ({ controls }: FooterBarProps) => {
 
   return (
     <Box flexDirection="column">
-      <Box marginTop={1} gap={1}>
+      <Box marginTop={1} columnGap={1} flexWrap="wrap">
         {controls.map((control) => (
           <Text key={control.key} color={theme.muted}>
             <Text color={theme.primary}>[{control.key}]</Text>

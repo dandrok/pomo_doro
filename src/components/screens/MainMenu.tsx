@@ -1,5 +1,5 @@
 import { Layout, ThemeSelect } from "@ui";
-import { menuItems } from "@utils";
+import { menuItems, config, pruneStaleTasks, getTodayDate } from "@utils";
 import type { MenuItems } from "@types";
 
 type MainMenuProps = {
@@ -7,9 +7,29 @@ type MainMenuProps = {
 };
 
 export const MainMenu = ({ onSelect }: MainMenuProps) => {
+  const tasks = pruneStaleTasks(config.get("tasks") ?? [], getTodayDate());
+  const doneCount = tasks.filter((t) => t.done).length;
+  const session = config.get("activeSession");
+  const hasSavedSession =
+    session &&
+    (typeof session.focus === "number" || typeof session.time === "number");
+  const continueHint = hasSavedSession
+    ? session.description || session.tag
+    : undefined;
+
+  const items: MenuItems[] = menuItems.map((item) => {
+    if (item.value === "todo" && tasks.length > 0) {
+      return { ...item, label: `Todo [${doneCount}/${tasks.length}]` };
+    }
+    if (item.value === "resume" && continueHint) {
+      return { ...item, label: `Continue [${continueHint}]` };
+    }
+    return item;
+  });
+
   return (
     <Layout title="Pomo Doro">
-      <ThemeSelect items={menuItems} onSelect={onSelect} />
+      <ThemeSelect items={items} onSelect={onSelect} />
     </Layout>
   );
 };

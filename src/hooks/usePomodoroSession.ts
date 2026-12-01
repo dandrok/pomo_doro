@@ -8,10 +8,12 @@ import {
   serve,
   releaseOwnership,
   sendCommand,
+  sendSetTask,
   readState,
   idleState,
   type CommandName,
   type PomoState,
+  type TaskUpdatePayload,
 } from "../core";
 import type { Mode } from "@types";
 
@@ -21,6 +23,7 @@ type UsePomodoroSessionProps = {
   longBreak: number;
   tag?: string | undefined;
   description?: string | undefined;
+  taskId?: string | undefined;
   initialSecondsRemaining?: number | undefined;
   initialMode?: Mode | undefined;
   initialPomodoroCount?: number | undefined;
@@ -64,6 +67,7 @@ const seedState = (props: UsePomodoroSessionProps): PomoState => {
     pomodoroCount: props.initialPomodoroCount ?? 0,
     tag: props.tag,
     description: props.description,
+    taskId: props.taskId,
     owner: "tui",
     pid: process.pid,
   };
@@ -85,6 +89,7 @@ export const usePomodoroSession = (props: UsePomodoroSessionProps) => {
     longBreak,
     tag,
     description,
+    taskId,
     initialSecondsRemaining,
     initialMode = "work",
     initialPomodoroCount = 0,
@@ -152,6 +157,7 @@ export const usePomodoroSession = (props: UsePomodoroSessionProps) => {
           longBreak,
           tag,
           description,
+          taskId,
           mode: initialMode,
           secondsRemaining: initialSecondsRemaining,
           pomodoroCount: initialPomodoroCount,
@@ -273,12 +279,32 @@ export const usePomodoroSession = (props: UsePomodoroSessionProps) => {
     });
   }, []);
 
+  const switchTask = useCallback(
+    async (next: TaskUpdatePayload): Promise<boolean> => {
+      const session = sessionRef.current;
+      if (!session) {
+        const response = await sendSetTask(next);
+        if (response?.ok) {
+          setState(response.state);
+          return true;
+        }
+        return false;
+      }
+      session.setTask(next);
+      return true;
+    },
+    [],
+  );
+
   return {
     secondsRemaining: state.secondsRemaining,
     progress: state.progress,
     isPaused: state.paused,
     mode: state.mode,
     pomodoroCount: state.pomodoroCount,
+    tag: state.tag,
+    description: state.description,
+    taskId: state.taskId,
     isMuted,
     isAutoTransition,
     pause,
@@ -288,6 +314,7 @@ export const usePomodoroSession = (props: UsePomodoroSessionProps) => {
     restart,
     toggleMute,
     toggleAutoTransition,
+    switchTask,
     /** Set when the clock could not be claimed at all; the view is read-only. */
     error,
     todayStats: {

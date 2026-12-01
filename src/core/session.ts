@@ -9,6 +9,7 @@ import {
   getNextSessionType,
   updateFocusTime,
   incrementPomodoroCount,
+  incrementTaskPomodoro,
   notifyUser,
   padStr,
   modeIcons,
@@ -49,6 +50,7 @@ export type SessionInit = {
   longBreak: number;
   tag?: string | undefined;
   description?: string | undefined;
+  taskId?: string | undefined;
   mode?: Mode | undefined;
   secondsRemaining?: number | undefined;
   pomodoroCount?: number | undefined;
@@ -74,6 +76,7 @@ export class Session {
   longBreak: number;
   tag: string | undefined;
   description: string | undefined;
+  taskId: string | undefined;
 
   mode: Mode;
   totalSeconds: number;
@@ -94,6 +97,7 @@ export class Session {
     this.longBreak = positiveMinutes(init.longBreak, LONG_BREAK_TIME);
     this.tag = init.tag;
     this.description = init.description;
+    this.taskId = init.taskId;
 
     this.mode = init.mode ?? "work";
     this.totalSeconds = this.durationOf(this.mode) * ONE_MINUTE;
@@ -219,6 +223,19 @@ export class Session {
     this.persist();
   }
 
+  /** Update or unlink the active task metadata on a running session. */
+  setTask(next: {
+    taskId?: string | undefined;
+    tag?: string | undefined;
+    description?: string | undefined;
+  }): void {
+    this.taskId = next.taskId;
+    this.tag = next.tag;
+    this.description = next.description;
+    this.saveResumable();
+    this.persist();
+  }
+
   /** Abandon the current phase and move to the next one, uncounted. */
   skip(): void {
     if (this.mode === "work") {
@@ -233,8 +250,30 @@ export class Session {
       this.reset(this.focus * ONE_MINUTE, !this.isAutoTransition);
       notifyUser("Pomo Doro - Break Skipped", "Break skipped. Time to focus!");
     }
+    this.syncCompletedTaskOnTransition(false);
     this.saveResumable();
     this.persist();
+  }
+
+  /**
+   * Credits a completed work block to an open linked task, or unlinks it once
+   * marked done or removed so `✓ Done` displays only through the current phase
+   * and later phases stop referencing finished or deleted tasks.
+   */
+  private syncCompletedTaskOnTransition(creditPomodoro: boolean): void {
+    if (!this.taskId) return;
+    const tasks = config.get("tasks") ?? [];
+    const linkedTask = tasks.find((t) => t.id === this.taskId);
+
+    if (!linkedTask || linkedTask.done) {
+      this.taskId = undefined;
+      this.description = undefined;
+      return;
+    }
+
+    if (creditPomodoro) {
+      config.set("tasks", incrementTaskPomodoro(tasks, this.taskId));
+    }
   }
 
   private reset(newTotalSeconds: number, startPaused = false): void {
@@ -296,6 +335,7 @@ export class Session {
       );
     }
 
+    this.syncCompletedTaskOnTransition(wasWork);
     this.saveResumable();
     this.persist();
   }
@@ -327,6 +367,7 @@ export class Session {
       pomodoroCount: this.pomodoroCount,
       tag: this.tag,
       description: this.description,
+      taskId: this.taskId,
     });
     config.set("pomodoroCount", this.pomodoroCount);
   }
@@ -392,6 +433,7 @@ export class Session {
       longBreak: this.longBreak,
       tag: this.tag,
       description: this.description,
+      taskId: this.taskId,
       owner: this.owner,
       pid: process.pid,
       today: todayStatsOf(this.history, date),

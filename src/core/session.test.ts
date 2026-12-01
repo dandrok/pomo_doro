@@ -321,4 +321,89 @@ describe("Session", () => {
     session.stop();
     expect(() => session.stop()).not.toThrow();
   });
+
+  it("increments linked task pomodoros on work completion and supports unlinking", () => {
+    store.set("tasks", [
+      {
+        id: "t1",
+        title: "First task",
+        tag: "Coding",
+        date: "2026-08-28",
+        done: false,
+        pomodorosCompleted: 0,
+        createdAt: "2026-08-28T08:00:00Z",
+      },
+    ]);
+
+    const session = start({ taskId: "t1", description: "First task" });
+    vi.advanceTimersByTime(60_000);
+
+    const tasks = store.get("tasks") as Array<{
+      id: string;
+      pomodorosCompleted: number;
+    }>;
+    expect(tasks[0]?.pomodorosCompleted).toBe(1);
+
+    session.setTask({
+      taskId: undefined,
+      tag: "Coding",
+      description: undefined,
+    });
+    expect(readState()?.taskId).toBeUndefined();
+    expect(readState()?.description).toBeUndefined();
+
+    session.stop();
+  });
+
+  it("stops crediting and unlinks a task once marked done", () => {
+    store.set("tasks", [
+      {
+        id: "t1",
+        title: "First task",
+        tag: "Coding",
+        date: "2026-08-28",
+        done: true,
+        pomodorosCompleted: 1,
+        createdAt: "2026-08-28T08:00:00Z",
+      },
+    ]);
+
+    const session = start({ taskId: "t1", description: "First task" });
+    vi.advanceTimersByTime(60_000);
+
+    const tasks = store.get("tasks") as Array<{
+      id: string;
+      pomodorosCompleted: number;
+    }>;
+    expect(tasks[0]?.pomodorosCompleted).toBe(1);
+    expect(readState()?.taskId).toBeUndefined();
+    expect(readState()?.description).toBeUndefined();
+
+    session.stop();
+  });
+
+  it("unlinks taskId and description on transition when the linked task was deleted", () => {
+    store.set("tasks", [
+      {
+        id: "t1",
+        title: "Deleted task",
+        tag: "Coding",
+        date: "2026-08-28",
+        done: false,
+        pomodorosCompleted: 0,
+        createdAt: "2026-08-28T08:00:00Z",
+      },
+    ]);
+
+    const session = start({ taskId: "t1", description: "Deleted task" });
+    store.set("tasks", []);
+    vi.advanceTimersByTime(60_000);
+
+    expect(session.snapshot().taskId).toBeUndefined();
+    expect(session.snapshot().description).toBeUndefined();
+    expect(readState()?.taskId).toBeUndefined();
+    expect(readState()?.description).toBeUndefined();
+
+    session.stop();
+  });
 });

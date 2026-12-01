@@ -37,6 +37,7 @@ export type PomoState = {
   longBreak: number;
   tag?: string | undefined;
   description?: string | undefined;
+  taskId?: string | undefined;
   owner: "tui" | "headless" | "none";
   pid: number;
   today: { focusSeconds: number; completedPomodoros: number };

@@ -43,12 +43,16 @@ export const modeIcons = {
 
 export const menuItems: MenuItems[] = [
   {
-    label: "Start",
+    label: "New Session",
     value: "time-select",
   },
   {
-    label: "Resume",
+    label: "Continue",
     value: "resume",
+  },
+  {
+    label: "Todo",
+    value: "todo",
   },
   {
     label: "History",

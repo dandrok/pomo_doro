@@ -4,3 +4,6 @@ export * from "./helpers";
 export * from "./historyLogic";
 export * from "./notifications";
 export * from "./cliParser";
+export * from "./taskLogic";
+export * from "./tags";
+export * from "./textEditor";

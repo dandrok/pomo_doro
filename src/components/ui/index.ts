@@ -7,3 +7,6 @@ export * from "./FormRow";
 export * from "./ThemeSelect";
 export * from "./ActivityHeatmap";
 export * from "./StackedBarChart";
+export * from "./TaskRow";
+export * from "./TaskForm";
+export * from "./TextInput";

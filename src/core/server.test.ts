@@ -38,7 +38,7 @@ vi.mock("../utils/notifications", () => ({
 }));
 
 const { claimOwnership, serve, releaseOwnership } = await import("./server");
-const { probeOwner, sendCommand } = await import("./client");
+const { probeOwner, sendCommand, sendSetTask } = await import("./client");
 const { Session } = await import("./session");
 const { readState } = await import("./state");
 
@@ -191,5 +191,23 @@ describe("ownership and the control socket", () => {
     expect(process.listenerCount("SIGHUP")).toBe(sighupBefore);
 
     releaseOwnership(srv, sess);
+  });
+
+  it("updates and clears active task metadata via set-task socket command", async () => {
+    const live = await own();
+
+    const response = await sendSetTask({
+      taskId: "task-42",
+      tag: "Review",
+      description: "Audit PR #42",
+    });
+
+    expect(response?.ok).toBe(true);
+    expect(live.taskId).toBe("task-42");
+
+    const cleared = await sendSetTask({ tag: "Coding" });
+    expect(cleared?.ok).toBe(true);
+    expect(live.taskId).toBeUndefined();
+    expect(live.description).toBeUndefined();
   });
 });

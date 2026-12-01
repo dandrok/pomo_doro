@@ -19,7 +19,9 @@ export const Resume = ({ onBack }: ResumeProps) => {
 
     return (
       <Box flexDirection="column" padding={1}>
-        <Text color="red">No valid active session found.</Text>
+        <Text color="red">
+          No previous session found. Start a New Session first.
+        </Text>
         <Text color="gray">Press ESC to return to menu.</Text>
       </Box>
     );
@@ -36,6 +38,7 @@ export const Resume = ({ onBack }: ResumeProps) => {
       longBreak={longBreak}
       tag={session.tag}
       description={session.description}
+      taskId={session.taskId}
       initialSecondsRemaining={session.timeOut}
       initialMode={session.mode}
       initialPomodoroCount={session.pomodoroCount}

@@ -10,3 +10,4 @@ export * from "./StackedBarChart";
 export * from "./TaskRow";
 export * from "./TaskForm";
 export * from "./TextInput";
+export * from "./UpdateBanner";

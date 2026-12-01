@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useApp, useInput } from "ink";
 import { Timer, Router } from "@screens";
+import { useUpdateCheck } from "@hooks";
 import {
   PRESETS,
   FOCUS_TIME,
@@ -69,6 +70,7 @@ export const App = ({ initialSessionConfig }: AppProps) => {
   });
 
   const { exit } = useApp();
+  const updateInfo = useUpdateCheck();
 
   useEffect(() => {
     if (screen === "exit") {
@@ -166,6 +168,7 @@ export const App = ({ initialSessionConfig }: AppProps) => {
         initialMode={liveSession.mode}
         initialSecondsRemaining={liveSession.secondsRemaining}
         initialPomodoroCount={liveSession.pomodoroCount}
+        updateInfo={updateInfo}
         onBack={() => {
           // Leaving the screen detaches this view; the session keeps running.
           setLiveSession(null);
@@ -188,6 +191,7 @@ export const App = ({ initialSessionConfig }: AppProps) => {
         description={sessionConfig.description}
         taskId={sessionConfig.taskId}
         initialPomodoroCount={0}
+        updateInfo={updateInfo}
         onBack={() => {
           setSessionConfig(null);
           setScreen(timerReturnScreen);
@@ -206,6 +210,7 @@ export const App = ({ initialSessionConfig }: AppProps) => {
       onStartTask={onStartTask}
       startHandleSelect={startHandleSelect}
       timeHandlerSelect={timeHandlerSelect}
+      updateInfo={updateInfo}
     />
   );
 };

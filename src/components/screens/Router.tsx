@@ -8,7 +8,13 @@ import { About } from "./About";
 import { Settings } from "./Settings";
 import { Appearance } from "./Appearance";
 import { Resume } from "./Resume";
-import type { Screen, MenuItems, TimeSelectItem, Task } from "@types";
+import type {
+  Screen,
+  MenuItems,
+  TimeSelectItem,
+  Task,
+  UpdateInfo,
+} from "@types";
 
 type RouterProps = {
   screen: Screen;
@@ -30,6 +36,7 @@ type RouterProps = {
   onStartTask: (task: Task) => void;
   startHandleSelect: (item: MenuItems) => void;
   timeHandlerSelect: (item: TimeSelectItem) => void;
+  updateInfo?: UpdateInfo | null | undefined;
 };
 
 export const Router = ({
@@ -41,9 +48,12 @@ export const Router = ({
   onStartTask,
   startHandleSelect,
   timeHandlerSelect,
+  updateInfo,
 }: RouterProps) => {
   const screens: Record<Screen, () => React.ReactNode> = {
-    menu: () => <MainMenu onSelect={startHandleSelect} />,
+    menu: () => (
+      <MainMenu onSelect={startHandleSelect} updateInfo={updateInfo} />
+    ),
     todo: () => (
       <Todo onStartTask={onStartTask} onBack={() => setScreen("menu")} />
     ),
@@ -68,7 +78,9 @@ export const Router = ({
         onCancel={onSessionSetupCancel}
       />
     ),
-    resume: () => <Resume onBack={() => setScreen("menu")} />,
+    resume: () => (
+      <Resume onBack={() => setScreen("menu")} updateInfo={updateInfo} />
+    ),
     history: () => <History onBack={() => setScreen("menu")} />,
     settings: () => (
       <Settings
@@ -77,7 +89,9 @@ export const Router = ({
       />
     ),
     appearance: () => <Appearance onBack={() => setScreen("settings")} />,
-    about: () => <About onBack={() => setScreen("menu")} />,
+    about: () => (
+      <About onBack={() => setScreen("menu")} updateInfo={updateInfo} />
+    ),
     exit: () => <Text>have a nice day and stay focus!</Text>,
   };
 

@@ -1,12 +1,14 @@
 import { Box, Text, useInput } from "ink";
 import { Timer } from "./Timer";
 import { config, IS_TEST_MODE } from "@utils";
+import type { UpdateInfo } from "@types";
 
 type ResumeProps = {
   onBack: () => void;
+  updateInfo?: UpdateInfo | null | undefined;
 };
 
-export const Resume = ({ onBack }: ResumeProps) => {
+export const Resume = ({ onBack, updateInfo }: ResumeProps) => {
   const session = config.get("activeSession");
 
   if (
@@ -42,6 +44,7 @@ export const Resume = ({ onBack }: ResumeProps) => {
       initialSecondsRemaining={session.timeOut}
       initialMode={session.mode}
       initialPomodoroCount={session.pomodoroCount}
+      updateInfo={updateInfo}
       onBack={onBack}
     />
   );

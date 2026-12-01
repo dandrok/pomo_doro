@@ -131,6 +131,17 @@ describe("cliParser", () => {
       verb: "done",
       taskIndex: 2,
     });
+
+    expect(parseCliArgs(["update"])).toEqual({
+      help: false,
+      verb: "update",
+    });
+
+    expect(parseCliArgs(["update", "--json"])).toEqual({
+      help: false,
+      verb: "update",
+      json: true,
+    });
   });
 
   it("should parse --task for TUI and start launches and validate task args", () => {

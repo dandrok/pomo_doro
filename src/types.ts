@@ -56,6 +56,16 @@ export type FontId =
 export type ThemeId =
   "default" | "retro" | "hacker" | "cyberpunk" | "ocean" | "dracula";
 
+export type UpdateCheckCache = {
+  lastCheckedAt: number;
+  latestVersion: string;
+};
+
+export type UpdateInfo = {
+  currentVersion: string;
+  latestVersion: string;
+};
+
 export type ConfigSchema = {
   pomodoroCount: number;
   activeSession?: Session;
@@ -69,6 +79,7 @@ export type ConfigSchema = {
   goalDisplayMode?: GoalDisplayMode;
   timerFont?: FontId;
   timerTheme?: ThemeId;
+  updateCheck?: UpdateCheckCache;
 };
 
 export type Screen =

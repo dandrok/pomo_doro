@@ -1,9 +1,15 @@
 import React, { useState } from "react";
 import { useInput, Box, Text } from "ink";
 import { usePomodoroSession, useHelp } from "@hooks";
-import { ProgressBar, FooterBar, HelpOverlay, HELP_CONTROL } from "@ui";
+import {
+  ProgressBar,
+  FooterBar,
+  HelpOverlay,
+  HELP_CONTROL,
+  UpdateBanner,
+} from "@ui";
 import { config, setTaskDone, deleteTask, formatTaskProgress } from "@utils";
-import type { Mode, GoalDisplayMode } from "@types";
+import type { Mode, GoalDisplayMode, UpdateInfo } from "@types";
 
 type TimerProps = {
   focus: number;
@@ -17,6 +23,7 @@ type TimerProps = {
   initialPomodoroCount?: number | undefined;
   /** End any running session and start this one instead. */
   replaceExisting?: boolean | undefined;
+  updateInfo?: UpdateInfo | null | undefined;
   onBack?: () => void;
 };
 
@@ -31,6 +38,7 @@ export const Timer = ({
   initialMode = "work",
   initialPomodoroCount = 0,
   replaceExisting = false,
+  updateInfo,
   onBack,
 }: TimerProps) => {
   const {
@@ -227,6 +235,9 @@ export const Timer = ({
         />
       )}
       <FooterBar controls={controls} />
+      {!isHelpOpen && updateInfo && (
+        <UpdateBanner latestVersion={updateInfo.latestVersion} />
+      )}
     </Box>
   );
 };

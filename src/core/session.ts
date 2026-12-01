@@ -250,8 +250,31 @@ export class Session {
       this.reset(this.focus * ONE_MINUTE, !this.isAutoTransition);
       notifyUser("Pomo Doro - Break Skipped", "Break skipped. Time to focus!");
     }
+    this.syncCompletedTaskOnTransition(false);
     this.saveResumable();
     this.persist();
+  }
+
+  /**
+   * Credits a completed work block to an open linked task, or unlinks it once
+   * marked done so `✓ Done` displays only through the current phase and later
+   * phases stop counting against a finished task.
+   */
+  private syncCompletedTaskOnTransition(creditPomodoro: boolean): void {
+    if (!this.taskId) return;
+    const tasks = config.get("tasks") ?? [];
+    const linkedTask = tasks.find((t) => t.id === this.taskId);
+    if (!linkedTask) return;
+
+    if (linkedTask.done) {
+      this.taskId = undefined;
+      this.description = undefined;
+      return;
+    }
+
+    if (creditPomodoro) {
+      config.set("tasks", incrementTaskPomodoro(tasks, this.taskId));
+    }
   }
 
   private reset(newTotalSeconds: number, startPaused = false): void {
@@ -296,11 +319,6 @@ export class Session {
       );
       config.set("history", this.history);
 
-      if (this.taskId) {
-        const tasks = config.get("tasks") ?? [];
-        config.set("tasks", incrementTaskPomodoro(tasks, this.taskId));
-      }
-
       const duration =
         nextMode === "longBreak" ? this.longBreak : this.shortBreak;
       this.reset(duration * ONE_MINUTE, !this.isAutoTransition);
@@ -318,6 +336,7 @@ export class Session {
       );
     }
 
+    this.syncCompletedTaskOnTransition(wasWork);
     this.saveResumable();
     this.persist();
   }

@@ -233,8 +233,7 @@ const loadTasks = (): Task[] => {
   return pruned;
 };
 
-export const resolveTaskByIndex = (taskIndex: number): Task => {
-  const tasks = loadTasks();
+const pickTaskAtIndex = (tasks: Task[], taskIndex: number): Task => {
   const target = tasks[taskIndex - 1];
   if (!target) {
     throw new Error(
@@ -243,6 +242,9 @@ export const resolveTaskByIndex = (taskIndex: number): Task => {
   }
   return target;
 };
+
+export const resolveTaskByIndex = (taskIndex: number): Task =>
+  pickTaskAtIndex(loadTasks(), taskIndex);
 
 export const runAddTaskCommand = (
   input: AddTaskArgs,
@@ -289,7 +291,7 @@ export const runDoneTaskCommand = (
   asJson = false,
 ): number => {
   const tasks = loadTasks();
-  const target = resolveTaskByIndex(taskIndex);
+  const target = pickTaskAtIndex(tasks, taskIndex);
   const updated = setTaskDone(tasks, target.id, true);
   config.set("tasks", updated);
   const finished = updated.find((t) => t.id === target.id) ?? target;

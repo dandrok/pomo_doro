@@ -67,4 +67,18 @@ describe("CLI task commands", () => {
       "Task #99 not found. Run 'pomo todo' to see your tasks.",
     );
   });
+
+  it("loads and resolves tasks only once in runDoneTaskCommand", () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const getSpy = vi.spyOn(store, "get");
+
+    runAddTaskCommand({ title: "Single snapshot task", tag: "Coding" });
+    getSpy.mockClear();
+
+    expect(runDoneTaskCommand(1)).toBe(0);
+    expect(getSpy).toHaveBeenCalledTimes(1);
+
+    getSpy.mockRestore();
+    logSpy.mockRestore();
+  });
 });

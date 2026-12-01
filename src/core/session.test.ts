@@ -354,4 +354,31 @@ describe("Session", () => {
 
     session.stop();
   });
+
+  it("stops crediting and unlinks a task once marked done", () => {
+    store.set("tasks", [
+      {
+        id: "t1",
+        title: "First task",
+        tag: "Coding",
+        date: "2026-08-28",
+        done: true,
+        pomodorosCompleted: 1,
+        createdAt: "2026-08-28T08:00:00Z",
+      },
+    ]);
+
+    const session = start({ taskId: "t1", description: "First task" });
+    vi.advanceTimersByTime(60_000);
+
+    const tasks = store.get("tasks") as Array<{
+      id: string;
+      pomodorosCompleted: number;
+    }>;
+    expect(tasks[0]?.pomodorosCompleted).toBe(1);
+    expect(readState()?.taskId).toBeUndefined();
+    expect(readState()?.description).toBeUndefined();
+
+    session.stop();
+  });
 });

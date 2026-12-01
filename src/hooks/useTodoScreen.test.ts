@@ -29,6 +29,7 @@ const press = (emitter: EventEmitter, data: string) => {
 const ESCAPE = "\u001B";
 const ENTER = "\r";
 const TAB = "\t";
+const UP_ARROW = "\u001B[A";
 const DOWN_ARROW = "\u001B[B";
 const CTRL_SHIFT_LEFT = "\u001B[1;6D";
 
@@ -152,5 +153,42 @@ describe("useTodoScreen", () => {
       title: "hello pomo",
       tag: "General",
     });
+  });
+
+  it("clamps stale selection index before wrapping on Up/Down after list shrinks", () => {
+    const initialTasks = [
+      sampleTask({ id: "t1", title: "Task 1" }),
+      sampleTask({ id: "t2", title: "Task 2" }),
+      sampleTask({ id: "t3", title: "Task 3" }),
+    ];
+    const props = makeProps({ tasks: initialTasks });
+    const { result, rerender } = renderHook(
+      ({ tasks }) => ({
+        screen: useTodoScreen({ ...props, tasks }),
+        stdin: useStdin(),
+      }),
+      { initialProps: { tasks: initialTasks } },
+    );
+    const emitter = getEventEmitter(result.current.stdin);
+
+    // Move to index 2 (last item), then shrink the list to 2 items.
+    press(emitter, DOWN_ARROW);
+    press(emitter, DOWN_ARROW);
+    expect(result.current.screen.selectedIndex).toBe(2);
+
+    rerender({ tasks: initialTasks.slice(0, 2) });
+    expect(result.current.screen.selectedIndex).toBe(1);
+
+    // Pressing Up from clamped index 1 must land on 0, not stay on 1.
+    press(emitter, UP_ARROW);
+    expect(result.current.screen.selectedIndex).toBe(0);
+
+    // Move back to last (index 1) and test Down wrapping cleanly after another shrink
+    rerender({ tasks: initialTasks.slice(0, 2) });
+    press(emitter, DOWN_ARROW);
+    expect(result.current.screen.selectedIndex).toBe(1);
+    rerender({ tasks: initialTasks.slice(0, 1) });
+    press(emitter, DOWN_ARROW);
+    expect(result.current.screen.selectedIndex).toBe(0);
   });
 });

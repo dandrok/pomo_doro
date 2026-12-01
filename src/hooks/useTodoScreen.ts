@@ -19,6 +19,9 @@ export type UseTodoScreenProps = {
   onToggleHelp?: VoidFunction;
 };
 
+const clampIndex = (index: number, length: number): number =>
+  length <= 0 ? 0 : Math.max(0, Math.min(index, length - 1));
+
 const wrapIndex = (index: number, delta: number, length: number): number => {
   if (length <= 0) return 0;
   return (index + delta + length) % length;
@@ -60,8 +63,7 @@ export const useTodoScreen = ({
     resolveTag,
   } = useTagPicker();
 
-  const clampedSelectedIndex =
-    tasks.length === 0 ? 0 : Math.min(selectedIndex, tasks.length - 1);
+  const clampedSelectedIndex = clampIndex(selectedIndex, tasks.length);
 
   const openAddForm = () => {
     refreshTags();
@@ -149,11 +151,15 @@ export const useTodoScreen = ({
     }
 
     if (key.upArrow) {
-      setSelectedIndex((prev) => wrapIndex(prev, -1, tasks.length));
+      setSelectedIndex((prev) =>
+        wrapIndex(clampIndex(prev, tasks.length), -1, tasks.length),
+      );
       return;
     }
     if (key.downArrow) {
-      setSelectedIndex((prev) => wrapIndex(prev, 1, tasks.length));
+      setSelectedIndex((prev) =>
+        wrapIndex(clampIndex(prev, tasks.length), 1, tasks.length),
+      );
       return;
     }
     if (key.return) {

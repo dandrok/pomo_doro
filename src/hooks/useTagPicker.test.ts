@@ -46,4 +46,22 @@ describe("useTagPicker", () => {
     expect(result.current.isCustomTagSelected).toBe(true);
     expect(result.current.resolveTag()).toBe("Research");
   });
+
+  it("preserves stored tags longer than 20 chars without slicing", () => {
+    const longTag = "backend-infrastructure-migration";
+    const { result } = renderHook(() => useTagPicker(longTag));
+    expect(result.current.isCustomTagSelected).toBe(true);
+    expect(result.current.resolveTag()).toBe(longTag);
+
+    act(() => {
+      result.current.setTagByName("General");
+    });
+    expect(result.current.isCustomTagSelected).toBe(false);
+
+    act(() => {
+      result.current.setTagByName(longTag);
+    });
+    expect(result.current.isCustomTagSelected).toBe(true);
+    expect(result.current.resolveTag()).toBe(longTag);
+  });
 });

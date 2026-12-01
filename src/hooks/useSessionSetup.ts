@@ -8,6 +8,7 @@ import {
   pruneStaleTasks,
   getActiveTasks,
   getTodayDate,
+  MAX_TASK_TITLE_LENGTH,
 } from "@utils";
 import type { Task } from "@types";
 import { useTagPicker } from "./useTagPicker";
@@ -96,7 +97,10 @@ export const useSessionSetup = ({
     handleCustomInput,
     resolveTag,
   } = useTagPicker(selectedTask?.tag);
-  const description = useTextInput(selectedTask?.title ?? "", 50);
+  const description = useTextInput(
+    selectedTask?.title ?? "",
+    MAX_TASK_TITLE_LENGTH,
+  );
 
   const [activeIdx, setActiveIdx] = useState(
     startFocusedOnStartButton ? fields.length - 1 : 0,

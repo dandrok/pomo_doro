@@ -169,4 +169,42 @@ describe("useSessionSetup", () => {
     press(emitter, "!");
     expect(result.current.setup.descriptionText).toBe("hel!lo");
   });
+
+  it("preserves full 60-character linked task titles without truncating at 50", () => {
+    const title60 = "A".repeat(60);
+    store.set("tasks", [
+      {
+        id: "todo-long",
+        title: title60,
+        tag: "Coding",
+        date: getTodayDate(),
+        done: false,
+        pomodorosCompleted: 0,
+        createdAt: "2026-12-01T08:00:00Z",
+      },
+    ]);
+
+    const onStart = vi.fn();
+    const { result } = renderHook(() => ({
+      setup: useSessionSetup({
+        ...baseProps,
+        startFocusedOnStartButton: true,
+        onStart,
+        onCancel: vi.fn(),
+      }),
+      stdin: useStdin(),
+    }));
+    const emitter = getEventEmitter(result.current.stdin);
+
+    expect(result.current.setup.descriptionText).toBe(title60);
+    press(emitter, ENTER);
+    expect(onStart).toHaveBeenCalledWith(
+      25,
+      5,
+      15,
+      "Coding",
+      title60,
+      "todo-long",
+    );
+  });
 });

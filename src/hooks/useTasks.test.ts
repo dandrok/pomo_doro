@@ -83,4 +83,49 @@ describe("useTasks", () => {
 
     expect(result.current.tasks[1]?.date).toBe(getTodayDate());
   });
+
+  it("allows reopening a prior-day completed task without pruning it out first", () => {
+    const yesterdayDate = new Date(Date.now() - 86_400_000)
+      .toISOString()
+      .split("T")[0]!;
+
+    const { result } = renderHook(() => useTasks());
+
+    // Simulate config still holding yesterday's done task across a midnight boundary
+    // while another session was already mounted.
+    store.set("tasks", [
+      {
+        id: "midnight-done",
+        title: "Crossed midnight done",
+        tag: "Coding",
+        date: yesterdayDate,
+        done: true,
+        pomodorosCompleted: 1,
+        createdAt: "2026-01-01T00:00:00Z",
+      },
+      {
+        id: "midnight-open",
+        title: "Crossed midnight open",
+        tag: "Coding",
+        date: yesterdayDate,
+        done: false,
+        pomodorosCompleted: 0,
+        createdAt: "2026-01-01T00:00:00Z",
+      },
+    ]);
+
+    act(() => {
+      result.current.toggleDone("midnight-done");
+    });
+    expect(
+      result.current.tasks.find((t) => t.id === "midnight-done")?.done,
+    ).toBe(false);
+
+    act(() => {
+      result.current.toggleDone("midnight-open");
+    });
+    expect(
+      result.current.tasks.find((t) => t.id === "midnight-open")?.done,
+    ).toBe(true);
+  });
 });

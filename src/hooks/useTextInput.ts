@@ -8,18 +8,17 @@ import {
 
 /** Stateful single-line text editor hook shared across all TUI text inputs. */
 export const useTextInput = (initialValue = "", maxLength = 60) => {
-  const initial = createTextState(initialValue.slice(0, maxLength));
+  // Preserve programmatic initial/set values verbatim (e.g. stored task titles or
+  // >20-char tags) while `handleKey` caps interactive typing at `maxLength`.
+  const initial = createTextState(initialValue);
   const [state, setState] = useState<TextInputState>(initial);
   const stateRef = useRef<TextInputState>(initial);
 
-  const setValue = useCallback(
-    (nextValue: string) => {
-      const next = createTextState(nextValue.slice(0, maxLength));
-      stateRef.current = next;
-      setState(next);
-    },
-    [maxLength],
-  );
+  const setValue = useCallback((nextValue: string) => {
+    const next = createTextState(nextValue);
+    stateRef.current = next;
+    setState(next);
+  }, []);
 
   const handleKey = useCallback(
     (input: string, key: TextEditorKey): TextInputState => {

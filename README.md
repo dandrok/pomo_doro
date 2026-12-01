@@ -191,22 +191,32 @@ A session can also be driven without the TUI:
 
 ### Todo list controls
 
-| Key           | Action                                                                   |
-| :------------ | :----------------------------------------------------------------------- |
-| `Up` / `Down` | Navigate tasks in the Todo list (or fields in Add Task)                  |
-| `Enter`       | Start a timer on the selected task (or open Add Task when list is empty) |
-| `a`           | Add a new task (`Tab` cycles tags while typing the title)                |
-| `Space`       | Toggle task completion (`[✓]` / `[ ]`)                                   |
-| `x`           | Delete the selected task                                                 |
+| Key           | Action                                                                                      |
+| :------------ | :------------------------------------------------------------------------------------------ |
+| `Up` / `Down` | Navigate tasks in the Todo list (or fields in Add Task)                                     |
+| `Enter`       | Start a timer on the selected task (or open Add Task when list is empty / save when adding) |
+| `a`           | Add a new task (`Tab` cycles tags while typing, or `Left`/`Right` on non-custom `Tag`)      |
+| `Space`       | Toggle task completion (`[✓]` / `[ ]`)                                                      |
+| `x`           | Delete the selected task                                                                    |
 
-### Custom preset and settings controls
+### Session Setup and settings controls
 
-| Key              | Action                                                                              |
-| :--------------- | :---------------------------------------------------------------------------------- |
-| `Up` / `Down`    | Navigate between fields (Focus, Short Break, Long Break, Tag, Description, Start)   |
-| `Left` / `Right` | Decrease / increase the active duration value, or cycle between default/recent tags |
-| `Typing`         | Enter custom tags and descriptions on their respective fields                       |
-| `Enter`          | Advance to the next field, or start the session (when on Start)                     |
+| Key              | Action                                                                                                       |
+| :--------------- | :----------------------------------------------------------------------------------------------------------- |
+| `Up` / `Down`    | Navigate between fields (`Focus`, `Short Break`, `Long Break`, `Task (Todo)`, `Tag`, `Description`, `Start`) |
+| `Left` / `Right` | Adjust duration, switch `Task (Todo)`, cycle preset/recent tags, or move the cursor inside text fields       |
+| `Tab`            | Cycle to the next concrete tag (useful when `Tag` is `[Custom...]`)                                          |
+| `Typing`         | Enter text in `Description` or `[Custom...]` tag fields                                                      |
+| `Enter`          | Advance to the next field, or start the session (when on `Start`)                                            |
+
+### Text input editing shortcuts (`Todo`, `Tag`, `Description`)
+
+| Key                                | Action                                                       |
+| :--------------------------------- | :----------------------------------------------------------- |
+| `Left` / `Right` / `Home` / `End`  | Move cursor character-by-character or to start / end         |
+| `Ctrl+Left` / `Ctrl+Right`         | Jump backward / forward by word                              |
+| `Shift+Arrow` / `Ctrl+Shift+Arrow` | Extend selection by character or word (`Ctrl+A` selects all) |
+| `Backspace` / `Delete`             | Delete selection or character (`Ctrl` modifier deletes word) |
 
 ## One session, many views
 

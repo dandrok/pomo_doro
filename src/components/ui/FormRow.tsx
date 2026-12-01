@@ -21,14 +21,19 @@ export const FormRow = ({
 }: FormRowProps) => {
   const theme = useTheme();
   const activeColor = color || theme.primary;
+  const leftArrow = isActive && showArrows && !isFocused ? "◀ " : "  ";
+  const rightArrow = isActive && showArrows && !isFocused ? " ▶" : "";
 
   return (
     <Box marginY={0} height={1}>
       <Text color={isActive ? theme.secondary : theme.text} bold={isActive}>
         {isActive ? " ❯ " : "   "}
-        {label.padEnd(30)}
+        {label.padEnd(28)}
       </Text>
-      <Box width={30} justifyContent="flex-start">
+      <Text color={isActive ? activeColor : theme.text} bold={isActive}>
+        {leftArrow}
+      </Text>
+      <Box minWidth={30} flexGrow={1} justifyContent="flex-start">
         {isFocused ? (
           <Text color={theme.primary} bold={isActive}>
             {value}
@@ -38,9 +43,8 @@ export const FormRow = ({
           </Text>
         ) : (
           <Text color={isActive ? activeColor : theme.text} bold={isActive}>
-            {isActive && showArrows ? "◀ " : "  "}
             {value}
-            {isActive && showArrows ? " ▶" : "  "}
+            {rightArrow}
           </Text>
         )}
       </Box>

@@ -24,12 +24,20 @@ type AppProps = {
     | undefined;
 };
 
+const positiveMinutes = (
+  value: number | undefined,
+  fallback: number,
+): number =>
+  typeof value === "number" && Number.isFinite(value) && value > 0
+    ? value
+    : fallback;
+
 const defaultDurations = () => {
   const last = config.get("activeSession");
   return {
-    focus: last?.focus ?? FOCUS_TIME,
-    shortBreak: last?.shortBreak ?? SHORT_BREAK_TIME,
-    longBreak: last?.longBreak ?? LONG_BREAK_TIME,
+    focus: positiveMinutes(last?.focus, FOCUS_TIME),
+    shortBreak: positiveMinutes(last?.shortBreak, SHORT_BREAK_TIME),
+    longBreak: positiveMinutes(last?.longBreak, LONG_BREAK_TIME),
   };
 };
 

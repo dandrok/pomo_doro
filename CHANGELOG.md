@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- git-cliff: end of header -->
 
+## [1.20.0] - 2026-12-01
+
+### ✨ Features
+- **update**: Add update notifications and pomo update command
+### 🐛 Bug Fixes
+- **update**: Harden install detection, cache handling, and docs
+- **update**: Detect BUN_INSTALL_GLOBAL_DIR and pass updateInfo on Resume
+- **update**: Broaden opt-out env parsing and keep --json read-only
+- **update**: Compare prerelease semver identifiers cleanly
+### 📚 Documentation
+- **readme**: Rewrite README without AI boilerplate
+## [1.19.0] - 2026-12-01
+
 ## [1.19.0] - 2026-12-01
 
 ### ✨ Features

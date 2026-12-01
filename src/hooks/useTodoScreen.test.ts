@@ -3,8 +3,18 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useStdin } from "ink";
 import type { EventEmitter } from "node:events";
 import type { Task } from "@types";
-import { config } from "@utils";
-import { useTodoScreen } from "./useTodoScreen";
+
+const store = vi.hoisted(() => new Map<string, unknown>());
+
+vi.mock("../utils/config", () => ({
+  config: {
+    get: (key: string) => store.get(key),
+    set: (key: string, value: unknown) => store.set(key, value),
+    delete: (key: string) => store.delete(key),
+  },
+}));
+
+const { useTodoScreen } = await import("./useTodoScreen");
 
 const getEventEmitter = (stdin: ReturnType<typeof useStdin>) =>
   (stdin as unknown as { internal_eventEmitter: EventEmitter })
@@ -34,7 +44,7 @@ const sampleTask = (overrides: Partial<Task> = {}): Task => ({
 
 describe("useTodoScreen", () => {
   beforeEach(() => {
-    config.set("recentTags", []);
+    store.clear();
   });
 
   const makeProps = (overrides: Record<string, unknown> = {}) => ({

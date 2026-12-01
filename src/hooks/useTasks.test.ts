@@ -1,12 +1,22 @@
 import { renderHook, act } from "@testing-library/react";
-import { describe, it, expect, beforeEach } from "vitest";
-import { config, getTodayDate } from "@utils";
-import { useTasks } from "./useTasks";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { getTodayDate } from "@utils";
+
+const store = vi.hoisted(() => new Map<string, unknown>());
+
+vi.mock("../utils/config", () => ({
+  config: {
+    get: (key: string) => store.get(key),
+    set: (key: string, value: unknown) => store.set(key, value),
+    delete: (key: string) => store.delete(key),
+  },
+}));
+
+const { useTasks } = await import("./useTasks");
 
 describe("useTasks", () => {
   beforeEach(() => {
-    config.set("tasks", []);
-    config.set("recentTags", []);
+    store.clear();
   });
 
   it("adds, toggles, and removes tasks", () => {
@@ -21,7 +31,7 @@ describe("useTasks", () => {
 
     expect(result.current.tasks).toHaveLength(1);
     expect(result.current.activeTasks).toHaveLength(1);
-    expect(config.get("recentTags")).toContain("Testing");
+    expect(store.get("recentTags")).toContain("Testing");
 
     const id = result.current.tasks[0]!.id;
 
@@ -42,7 +52,7 @@ describe("useTasks", () => {
       .toISOString()
       .split("T")[0]!;
 
-    config.set("tasks", [
+    store.set("tasks", [
       {
         id: "old-done",
         title: "Already finished",

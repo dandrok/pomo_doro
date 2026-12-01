@@ -1,16 +1,31 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { config, getTodayDate } from "@utils";
-import {
+import { getTodayDate } from "@utils";
+
+const store = vi.hoisted(() => new Map<string, unknown>());
+
+vi.mock("../utils/config", () => ({
+  config: {
+    get: (key: string) => store.get(key),
+    set: (key: string, value: unknown) => store.set(key, value),
+    delete: (key: string) => store.delete(key),
+    path: "/tmp/pomo-commands-test/config.json",
+  },
+  configDir: "/tmp/pomo-commands-test",
+  statusFile: "/tmp/pomo-commands-test/current.txt",
+  stateFile: "/tmp/pomo-commands-test/state.json",
+  socketPath: "/tmp/pomo-commands-test/s.sock",
+}));
+
+const {
   runAddTaskCommand,
   runTodoCommand,
   runDoneTaskCommand,
   resolveTaskByIndex,
-} from "./commands";
+} = await import("./commands");
 
 describe("CLI task commands", () => {
   beforeEach(() => {
-    config.set("tasks", []);
-    config.set("recentTags", []);
+    store.clear();
   });
 
   it("adds, lists, resolves, and completes tasks", () => {
@@ -23,7 +38,12 @@ describe("CLI task commands", () => {
       }),
     ).toBe(0);
 
-    const tasks = config.get("tasks") ?? [];
+    const tasks =
+      (store.get("tasks") as Array<{
+        id: string;
+        date: string;
+        done: boolean;
+      }>) ?? [];
     expect(tasks).toHaveLength(1);
     expect(tasks[0]?.date).toBe(getTodayDate());
     expect(logSpy).toHaveBeenCalledWith("Added: [Learning] Study chapter 4");
@@ -35,7 +55,7 @@ describe("CLI task commands", () => {
     expect(logSpy).toHaveBeenCalledWith("1. [ ] Study chapter 4 [Learning]");
 
     expect(runDoneTaskCommand(1)).toBe(0);
-    const after = config.get("tasks") ?? [];
+    const after = (store.get("tasks") as Array<{ done: boolean }>) ?? [];
     expect(after[0]?.done).toBe(true);
     expect(logSpy).toHaveBeenCalledWith("Done: [✓] Study chapter 4 [Learning]");
 

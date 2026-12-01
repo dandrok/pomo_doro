@@ -2,8 +2,19 @@ import { renderHook, act } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useStdin } from "ink";
 import type { EventEmitter } from "node:events";
-import { config, getTodayDate } from "@utils";
-import { useSessionSetup } from "./useSessionSetup";
+import { getTodayDate } from "@utils";
+
+const store = vi.hoisted(() => new Map<string, unknown>());
+
+vi.mock("../utils/config", () => ({
+  config: {
+    get: (key: string) => store.get(key),
+    set: (key: string, value: unknown) => store.set(key, value),
+    delete: (key: string) => store.delete(key),
+  },
+}));
+
+const { useSessionSetup } = await import("./useSessionSetup");
 
 // Ink has no public testing utility and this project has no ink-testing-library
 // dependency, so keypresses are simulated by emitting directly on the same
@@ -33,7 +44,7 @@ const baseProps = {
 
 describe("useSessionSetup", () => {
   beforeEach(() => {
-    config.set("tasks", []);
+    store.clear();
   });
 
   it("responds to navigation and escape when help is closed", () => {
@@ -69,7 +80,7 @@ describe("useSessionSetup", () => {
   });
 
   it("auto-selects first active todo task and allows switching to manual", () => {
-    config.set("tasks", [
+    store.set("tasks", [
       {
         id: "todo-1",
         title: "Refactor auth",
@@ -109,10 +120,10 @@ describe("useSessionSetup", () => {
     );
 
     // Cycle Task to None (manual)
-    press(emitter, DOWN_ARROW); // focus ->
-    press(emitter, DOWN_ARROW); // shortBreak
-    press(emitter, DOWN_ARROW); // longBreak
-    press(emitter, DOWN_ARROW); // task (from start, wrapped: start -> focus -> shortBreak -> longBreak -> task)
+    press(emitter, DOWN_ARROW);
+    press(emitter, DOWN_ARROW);
+    press(emitter, DOWN_ARROW);
+    press(emitter, DOWN_ARROW);
     expect(result.current.setup.activeField).toBe("task");
 
     press(emitter, RIGHT_ARROW);

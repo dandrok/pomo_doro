@@ -1,11 +1,22 @@
 import { renderHook, act } from "@testing-library/react";
-import { describe, it, expect, beforeEach } from "vitest";
-import { config, CUSTOM_TAG_OPTION } from "@utils";
-import { useTagPicker } from "./useTagPicker";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { CUSTOM_TAG_OPTION } from "@utils";
+
+const store = vi.hoisted(() => new Map<string, unknown>());
+
+vi.mock("../utils/config", () => ({
+  config: {
+    get: (key: string) => store.get(key),
+    set: (key: string, value: unknown) => store.set(key, value),
+    delete: (key: string) => store.delete(key),
+  },
+}));
+
+const { useTagPicker } = await import("./useTagPicker");
 
 describe("useTagPicker", () => {
   beforeEach(() => {
-    config.set("recentTags", []);
+    store.clear();
   });
 
   it("cycles concrete tags without entering custom mode and supports custom input", () => {

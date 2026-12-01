@@ -381,4 +381,29 @@ describe("Session", () => {
 
     session.stop();
   });
+
+  it("unlinks taskId and description on transition when the linked task was deleted", () => {
+    store.set("tasks", [
+      {
+        id: "t1",
+        title: "Deleted task",
+        tag: "Coding",
+        date: "2026-08-28",
+        done: false,
+        pomodorosCompleted: 0,
+        createdAt: "2026-08-28T08:00:00Z",
+      },
+    ]);
+
+    const session = start({ taskId: "t1", description: "Deleted task" });
+    store.set("tasks", []);
+    vi.advanceTimersByTime(60_000);
+
+    expect(session.snapshot().taskId).toBeUndefined();
+    expect(session.snapshot().description).toBeUndefined();
+    expect(readState()?.taskId).toBeUndefined();
+    expect(readState()?.description).toBeUndefined();
+
+    session.stop();
+  });
 });

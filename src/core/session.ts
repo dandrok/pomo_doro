@@ -257,16 +257,15 @@ export class Session {
 
   /**
    * Credits a completed work block to an open linked task, or unlinks it once
-   * marked done so `✓ Done` displays only through the current phase and later
-   * phases stop counting against a finished task.
+   * marked done or removed so `✓ Done` displays only through the current phase
+   * and later phases stop referencing finished or deleted tasks.
    */
   private syncCompletedTaskOnTransition(creditPomodoro: boolean): void {
     if (!this.taskId) return;
     const tasks = config.get("tasks") ?? [];
     const linkedTask = tasks.find((t) => t.id === this.taskId);
-    if (!linkedTask) return;
 
-    if (linkedTask.done) {
+    if (!linkedTask || linkedTask.done) {
       this.taskId = undefined;
       this.description = undefined;
       return;

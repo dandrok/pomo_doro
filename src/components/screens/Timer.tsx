@@ -219,7 +219,7 @@ export const Timer = ({
           isMuted={isMuted}
           tag={liveTag}
           description={liveDescription}
-          isTaskLinked={Boolean(liveTaskId)}
+          isTaskLinked={Boolean(activeTask)}
           taskProgress={
             activeTask ? formatTaskProgress(activeTask) || undefined : undefined
           }

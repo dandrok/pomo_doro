@@ -9,6 +9,7 @@ import {
   getNextSessionType,
   updateFocusTime,
   incrementPomodoroCount,
+  incrementTaskPomodoro,
   notifyUser,
   padStr,
   modeIcons,
@@ -49,6 +50,7 @@ export type SessionInit = {
   longBreak: number;
   tag?: string | undefined;
   description?: string | undefined;
+  taskId?: string | undefined;
   mode?: Mode | undefined;
   secondsRemaining?: number | undefined;
   pomodoroCount?: number | undefined;
@@ -74,6 +76,7 @@ export class Session {
   longBreak: number;
   tag: string | undefined;
   description: string | undefined;
+  taskId: string | undefined;
 
   mode: Mode;
   totalSeconds: number;
@@ -94,6 +97,7 @@ export class Session {
     this.longBreak = positiveMinutes(init.longBreak, LONG_BREAK_TIME);
     this.tag = init.tag;
     this.description = init.description;
+    this.taskId = init.taskId;
 
     this.mode = init.mode ?? "work";
     this.totalSeconds = this.durationOf(this.mode) * ONE_MINUTE;
@@ -219,6 +223,19 @@ export class Session {
     this.persist();
   }
 
+  /** Update or unlink the active task metadata on a running session. */
+  setTask(next: {
+    taskId?: string | undefined;
+    tag?: string | undefined;
+    description?: string | undefined;
+  }): void {
+    this.taskId = next.taskId;
+    this.tag = next.tag;
+    this.description = next.description;
+    this.saveResumable();
+    this.persist();
+  }
+
   /** Abandon the current phase and move to the next one, uncounted. */
   skip(): void {
     if (this.mode === "work") {
@@ -279,6 +296,11 @@ export class Session {
       );
       config.set("history", this.history);
 
+      if (this.taskId) {
+        const tasks = config.get("tasks") ?? [];
+        config.set("tasks", incrementTaskPomodoro(tasks, this.taskId));
+      }
+
       const duration =
         nextMode === "longBreak" ? this.longBreak : this.shortBreak;
       this.reset(duration * ONE_MINUTE, !this.isAutoTransition);
@@ -327,6 +349,7 @@ export class Session {
       pomodoroCount: this.pomodoroCount,
       tag: this.tag,
       description: this.description,
+      taskId: this.taskId,
     });
     config.set("pomodoroCount", this.pomodoroCount);
   }
@@ -392,6 +415,7 @@ export class Session {
       longBreak: this.longBreak,
       tag: this.tag,
       description: this.description,
+      taskId: this.taskId,
       owner: this.owner,
       pid: process.pid,
       today: todayStatsOf(this.history, date),

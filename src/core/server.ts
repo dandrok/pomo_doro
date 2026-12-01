@@ -185,12 +185,30 @@ export const serve = (
         let shouldStop = false;
 
         try {
-          const { cmd } = JSON.parse(line) as { cmd: unknown };
+          const parsed = JSON.parse(line) as Record<string, unknown>;
+          const { cmd } = parsed;
 
-          // Validate before dispatching: `dispatch`'s switch has no default, so
-          // an unknown verb would otherwise fall through every case and be
-          // answered with a cheerful `ok: true` having done nothing.
-          if (typeof cmd !== "string" || !isCommand(cmd)) {
+          if (cmd === "set-task") {
+            const isOptionalString = (v: unknown): v is string | undefined =>
+              v === undefined || typeof v === "string";
+            if (
+              !isOptionalString(parsed["taskId"]) ||
+              !isOptionalString(parsed["tag"]) ||
+              !isOptionalString(parsed["description"])
+            ) {
+              response = { ok: false, error: "Invalid set-task payload." };
+            } else {
+              session.setTask({
+                taskId: parsed["taskId"],
+                tag: parsed["tag"],
+                description: parsed["description"],
+              });
+              response = { ok: true, state: session.snapshot() };
+            }
+          } else if (typeof cmd !== "string" || !isCommand(cmd)) {
+            // Validate before dispatching: `dispatch`'s switch has no default, so
+            // an unknown verb would otherwise fall through every case and be
+            // answered with a cheerful `ok: true` having done nothing.
             response = {
               ok: false,
               error: `Unrecognized command: ${String(cmd)}`,

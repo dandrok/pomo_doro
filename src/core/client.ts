@@ -21,6 +21,15 @@ export const isCommand = (value: string): value is CommandName =>
 export type CommandResponse =
   { ok: true; state: PomoState } | { ok: false; error: string };
 
+export type TaskUpdatePayload = {
+  taskId?: string | undefined;
+  tag?: string | undefined;
+  description?: string | undefined;
+};
+
+type SocketRequest =
+  { cmd: CommandName } | ({ cmd: "set-task" } & TaskUpdatePayload);
+
 const TIMEOUT_MS = 2000;
 
 /**
@@ -44,14 +53,7 @@ export const probeOwner = (): Promise<boolean> =>
     socket.once("error", () => finish(false));
   });
 
-/**
- * Send one command and return the owner's reply, or null when no owner is
- * running. Callers distinguish "no session" (null) from "the session refused"
- * (`{ ok: false }`).
- */
-export const sendCommand = (
-  cmd: CommandName,
-): Promise<CommandResponse | null> =>
+const sendRequest = (payload: SocketRequest): Promise<CommandResponse | null> =>
   new Promise((resolve) => {
     const socket = net.connect(socketPath);
     let buffer = "";
@@ -84,7 +86,7 @@ export const sendCommand = (
 
     socket.once("connect", () => {
       connected = true;
-      socket.write(`${JSON.stringify({ cmd })}\n`);
+      socket.write(`${JSON.stringify(payload)}\n`);
     });
 
     // A connection error means no owner is listening.
@@ -116,3 +118,18 @@ export const sendCommand = (
       ),
     );
   });
+
+/**
+ * Send one command and return the owner's reply, or null when no owner is
+ * running. Callers distinguish "no session" (null) from "the session refused"
+ * (`{ ok: false }`).
+ */
+export const sendCommand = (
+  cmd: CommandName,
+): Promise<CommandResponse | null> => sendRequest({ cmd });
+
+/** Update or clear the active task metadata on a running owner process over the socket. */
+export const sendSetTask = (
+  payload: TaskUpdatePayload,
+): Promise<CommandResponse | null> =>
+  sendRequest({ cmd: "set-task", ...payload });

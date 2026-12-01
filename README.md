@@ -57,6 +57,10 @@ the CLI, and your status bar — in sync.
   panel listing every shortcut and what it does.
 - **Appearance customizer** — change the clock font style and color theme with
   a live preview.
+- **Todo task list (opt-in)** — add tasks under `Todo` (or `pomo add`), pick
+  an active task automatically in `New Session`, resume any session with or
+  without a task via `Continue`, and mark done (`d`) or drop (`x`) a linked
+  task directly from the timer. Pure-timer flows stay completely untouched.
 
 **A record of where your time went**
 
@@ -123,6 +127,11 @@ pomo --work 50 --break 10
 
 # A custom session with a tag and description
 pomo -w 25 -l 20 -t "Deep Work" -d "Refactor the auth module"
+
+# Add tasks to your Todo list and launch directly on task #1
+pomo add "Fix auth token race" -t Coding
+pomo todo
+pomo --task 1
 ```
 
 When CLI arguments are used, the main menu is bypassed and the session starts
@@ -137,6 +146,7 @@ immediately.
 | `--long-break <minutes>` | `-l`  | Set custom long break duration (minutes, defaults to 3x short break) |
 | `--tag <string>`         | `-t`  | Set the tag/category name                                            |
 | `--description <string>` | `-d`  | Set an optional description for the session                          |
+| `--task <number>`        |       | Link a session to task # from your Todo list                         |
 | `--goal <number>`        | `-g`  | Set your daily pomodoro goal                                         |
 | `--version`              | `-v`  | Print the version number                                             |
 | `--help`                 | `-h`  | Show help details                                                    |
@@ -149,15 +159,18 @@ immediately.
 
 A session can also be driven without the TUI:
 
-| Command                            | Does                                       |
-| :--------------------------------- | :----------------------------------------- |
-| `pomo start [-w -b -l -t -d]`      | Start a pomodoro with no terminal attached |
-| `pomo status [--json]`             | Print the current session                  |
-| `pomo pause` / `resume` / `toggle` | Control the running session                |
-| `pomo skip`                        | Skip to the next phase                     |
-| `pomo reset`                       | Restart the current phase                  |
-| `pomo stop`                        | End the running session                    |
-| `pomo version [--json]`            | Print the version details                  |
+| Command                              | Does                                       |
+| :----------------------------------- | :----------------------------------------- |
+| `pomo start [-w -b -l -t -d --task]` | Start a pomodoro with no terminal attached |
+| `pomo add "<title>" [-t]`            | Add a task to your Todo list               |
+| `pomo todo [--json]`                 | List tasks in your Todo list               |
+| `pomo done <number> [--json]`        | Mark a numbered task done                  |
+| `pomo status [--json]`               | Print the current session                  |
+| `pomo pause` / `resume` / `toggle`   | Control the running session                |
+| `pomo skip`                          | Skip to the next phase                     |
+| `pomo reset`                         | Restart the current phase                  |
+| `pomo stop`                          | End the running session                    |
+| `pomo version [--json]`              | Print the version details                  |
 
 ## Controls
 
@@ -169,10 +182,22 @@ A session can also be driven without the TUI:
 | `a`      | Toggle auto / manual transition mode (wait for confirmation between sessions)  |
 | `r`      | Restart current timer from the beginning                                       |
 | `s`      | Skip current session (discards work session, skips break to start focus early) |
+| `d`      | Mark linked task done without stopping the timer (only shown when task-linked) |
+| `x`      | Drop linked task from Todo and unlink it from the timer (when task-linked)     |
 | `m`      | Toggle mute (silence OS notifications and audio alerts)                        |
 | `h`      | Show the help overlay listing what every key on the current screen does        |
 | `Esc`    | Go back to previous menu, or safely pause/exit the current timer to the menu   |
 | `Ctrl+C` | Force quit application                                                         |
+
+### Todo list controls
+
+| Key           | Action                                                                   |
+| :------------ | :----------------------------------------------------------------------- |
+| `Up` / `Down` | Navigate tasks in the Todo list (or fields in Add Task)                  |
+| `Enter`       | Start a timer on the selected task (or open Add Task when list is empty) |
+| `a`           | Add a new task (`Tab` cycles tags while typing the title)                |
+| `Space`       | Toggle task completion (`[✓]` / `[ ]`)                                   |
+| `x`           | Delete the selected task                                                 |
 
 ### Custom preset and settings controls
 
@@ -310,15 +335,17 @@ src/
 ├── terminal/
 │   └── runApp.ts            Terminal lifecycle and POSIX signal handling
 ├── components/
-│   ├── screens/             MainMenu, SessionSetup, Timer, History, Settings, ...
-│   └── ui/                  Layout, ProgressBar, ActivityHeatmap, HelpOverlay, ...
-├── hooks/                   useTimer, useHistory, usePomodoroSession, ...
+│   ├── screens/             MainMenu, Todo, SessionSetup, Timer, History, Settings, ...
+│   └── ui/                  Layout, ProgressBar, TaskRow, TaskForm, ActivityHeatmap, ...
+├── hooks/                   useTimer, useHistory, usePomodoroSession, useTasks, useTodoScreen, ...
 └── utils/
     ├── config.ts            Persistent settings and history (conf)
     ├── constants.ts         Presets, icons, and color rules
     ├── helpers.ts           Pure string and time formatters
     ├── historyLogic.ts      Aggregation logic for analytics
     ├── notifications.ts     Desktop notifications and audio
+    ├── tags.ts              Shared tag list and recent tag MRU helpers
+    ├── taskLogic.ts         Todo task creation, pruning, and status helpers
     └── cliParser.ts         Argument parsing and validation
 ```
 

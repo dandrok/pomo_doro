@@ -336,8 +336,8 @@ src/
 │   └── runApp.ts            Terminal lifecycle and POSIX signal handling
 ├── components/
 │   ├── screens/             MainMenu, Todo, SessionSetup, Timer, History, Settings, ...
-│   └── ui/                  Layout, ProgressBar, TaskRow, TaskForm, ActivityHeatmap, ...
-├── hooks/                   useTimer, useHistory, usePomodoroSession, useTasks, useTodoScreen, ...
+│   └── ui/                  Layout, ProgressBar, TaskRow, TaskForm, TextInput, ActivityHeatmap, ...
+├── hooks/                   useTimer, useHistory, usePomodoroSession, useTasks, useTodoScreen, useTextInput, ...
 └── utils/
     ├── config.ts            Persistent settings and history (conf)
     ├── constants.ts         Presets, icons, and color rules
@@ -346,6 +346,7 @@ src/
     ├── notifications.ts     Desktop notifications and audio
     ├── tags.ts              Shared tag list and recent tag MRU helpers
     ├── taskLogic.ts         Todo task creation, pruning, and status helpers
+    ├── textEditor.ts        Pure cursor, word-jump, and selection text editor reducer
     └── cliParser.ts         Argument parsing and validation
 ```
 

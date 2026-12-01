@@ -126,6 +126,13 @@ export const runUpdateCommand = async (
     return 0;
   }
 
+  if (await probe()) {
+    console.error(
+      'A pomodoro session is currently running. Stop it with "pomo stop" before updating.',
+    );
+    return 1;
+  }
+
   console.log(
     `Updating pomo-doro-tui (v${currentVersion} -> v${latestVersion}) via ${method.kind}...`,
   );

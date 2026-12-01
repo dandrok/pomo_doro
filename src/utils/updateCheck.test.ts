@@ -1,5 +1,16 @@
-import { describe, it, expect, vi } from "vitest";
-import {
+import { describe, it, expect, vi, beforeEach } from "vitest";
+
+const store = vi.hoisted(() => new Map<string, unknown>());
+
+vi.mock("./config", () => ({
+  config: {
+    get: (key: string) => store.get(key),
+    set: (key: string, value: unknown) => store.set(key, value),
+    delete: (key: string) => store.delete(key),
+  },
+}));
+
+const {
   UPDATE_CHECK_TTL_MS,
   detectInstallMethod,
   fetchLatestVersion,
@@ -9,9 +20,12 @@ import {
   parseSemver,
   refreshUpdateCache,
   shouldCheckForUpdates,
-} from "./updateCheck";
+} = await import("./updateCheck");
 
 describe("updateCheck", () => {
+  beforeEach(() => {
+    store.clear();
+  });
   describe("parseSemver and isNewerVersion", () => {
     it("parses valid semver strings with optional v prefix and metadata", () => {
       expect(parseSemver("1.19.0")).toEqual({
@@ -128,6 +142,7 @@ describe("updateCheck", () => {
       });
 
       expect(offline).toBeNull();
+      expect(fetchLatest).toHaveBeenCalledTimes(1);
       expect(writeCache).not.toHaveBeenCalled();
 
       fetchLatest.mockResolvedValueOnce("1.21.0");
@@ -143,6 +158,7 @@ describe("updateCheck", () => {
         currentVersion: "1.19.0",
         latestVersion: "1.21.0",
       });
+      expect(fetchLatest).toHaveBeenCalledTimes(2);
       expect(writeCache).toHaveBeenCalledWith({
         lastCheckedAt: now,
         latestVersion: "1.21.0",
@@ -241,6 +257,55 @@ describe("updateCheck", () => {
           () => true,
         ).kind,
       ).toBe("source");
+    });
+
+    it("does not treat npm installs under Homebrew prefixes as Homebrew", () => {
+      expect(
+        detectInstallMethod(
+          "/opt/homebrew/lib/node_modules/pomo-doro-tui/dist/cli.js",
+          {},
+          identity,
+          notCheckout,
+        ).kind,
+      ).toBe("npm");
+
+      expect(
+        detectInstallMethod(
+          "/home/linuxbrew/.linuxbrew/lib/node_modules/pomo-doro-tui/dist/cli.js",
+          {},
+          identity,
+          notCheckout,
+        ).kind,
+      ).toBe("npm");
+    });
+
+    it("prefers installation path ownership over inherited npm_config_user_agent", () => {
+      expect(
+        detectInstallMethod(
+          "/home/u/.local/share/pnpm/global/5/node_modules/pomo-doro-tui/dist/cli.js",
+          { npm_config_user_agent: "bun/1.2.0" },
+          identity,
+          notCheckout,
+        ).kind,
+      ).toBe("pnpm");
+
+      expect(
+        detectInstallMethod(
+          "/usr/local/lib/node_modules/pomo-doro-tui/dist/cli.js",
+          { npm_config_user_agent: "pnpm/9.0.0" },
+          identity,
+          notCheckout,
+        ).kind,
+      ).toBe("npm");
+
+      expect(
+        detectInstallMethod(
+          "",
+          { npm_config_user_agent: "pnpm/9.0.0" },
+          identity,
+          notCheckout,
+        ).kind,
+      ).toBe("pnpm");
     });
   });
 });

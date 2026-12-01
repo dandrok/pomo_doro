@@ -143,19 +143,23 @@ export const fetchLatestVersion = async (
   }
 };
 
-export const refreshUpdateCache = async ({
-  currentVersion = APP_VERSION,
-  cache = config.get("updateCheck"),
-  now = Date.now(),
-  fetchLatest = fetchLatestVersion,
-  writeCache = (next: UpdateCheckCache) => config.set("updateCheck", next),
-}: {
-  currentVersion?: string;
-  cache?: UpdateCheckCache | undefined;
-  now?: number;
-  fetchLatest?: () => Promise<string | null>;
-  writeCache?: (next: UpdateCheckCache) => void;
-} = {}): Promise<UpdateInfo | null> => {
+export const refreshUpdateCache = async (
+  options: {
+    currentVersion?: string;
+    cache?: UpdateCheckCache | undefined;
+    now?: number;
+    fetchLatest?: () => Promise<string | null>;
+    writeCache?: (next: UpdateCheckCache) => void;
+  } = {},
+): Promise<UpdateInfo | null> => {
+  const {
+    currentVersion = APP_VERSION,
+    now = Date.now(),
+    fetchLatest = fetchLatestVersion,
+    writeCache = (next: UpdateCheckCache) => config.set("updateCheck", next),
+  } = options;
+  const cache = "cache" in options ? options.cache : config.get("updateCheck");
+
   if (!isUpdateCacheStale(cache, now)) {
     return getCachedUpdate(currentVersion, cache);
   }
@@ -187,6 +191,8 @@ const defaultIsSourceCheckout = (resolvedEntry: string): boolean => {
   const packageRoot = path.resolve(path.dirname(resolvedEntry), "..");
   return fs.existsSync(path.join(packageRoot, "src", "cli.tsx"));
 };
+
+const HOMEBREW_CELLAR_RE = /\/Cellar\/(?:pomo-doro-tui|pomo)\//;
 
 /**
  * Infer how the current `pomo` binary was installed so `pomo update` uses the
@@ -223,11 +229,7 @@ export const detectInstallMethod = (
     };
   }
 
-  if (
-    normalized.includes("/Cellar/") ||
-    normalized.includes("/homebrew/") ||
-    normalized.includes("/linuxbrew/")
-  ) {
+  if (HOMEBREW_CELLAR_RE.test(normalized)) {
     return {
       kind: "homebrew",
       displayCommand: `brew upgrade ${PACKAGE_NAME}`,
@@ -241,45 +243,48 @@ export const detectInstallMethod = (
     };
   }
 
-  if (normalized.includes("/.bun/") || userAgent.startsWith("bun/")) {
-    return {
-      kind: "bun",
-      command: "bun",
-      args: ["add", "-g", `${PACKAGE_NAME}@latest`],
-      displayCommand: `bun add -g ${PACKAGE_NAME}@latest`,
-    };
-  }
-
-  if (
-    normalized.includes("/pnpm/") ||
-    normalized.includes("/.local/share/pnpm/") ||
-    userAgent.startsWith("pnpm/")
-  ) {
-    return {
-      kind: "pnpm",
-      command: "pnpm",
-      args: ["add", "-g", `${PACKAGE_NAME}@latest`],
-      displayCommand: `pnpm add -g ${PACKAGE_NAME}@latest`,
-    };
-  }
-
-  if (
-    normalized.includes("/.yarn/") ||
-    normalized.includes("/yarn/") ||
-    userAgent.startsWith("yarn/")
-  ) {
-    return {
-      kind: "yarn",
-      command: "yarn",
-      args: ["global", "add", `${PACKAGE_NAME}@latest`],
-      displayCommand: `yarn global add ${PACKAGE_NAME}@latest`,
-    };
-  }
-
-  return {
+  const npmMethod: InstallMethod = {
     kind: "npm",
     command: "npm",
     args: ["install", "-g", `${PACKAGE_NAME}@latest`],
     displayCommand: `npm install -g ${PACKAGE_NAME}@latest`,
   };
+  const bunMethod: InstallMethod = {
+    kind: "bun",
+    command: "bun",
+    args: ["add", "-g", `${PACKAGE_NAME}@latest`],
+    displayCommand: `bun add -g ${PACKAGE_NAME}@latest`,
+  };
+  const pnpmMethod: InstallMethod = {
+    kind: "pnpm",
+    command: "pnpm",
+    args: ["add", "-g", `${PACKAGE_NAME}@latest`],
+    displayCommand: `pnpm add -g ${PACKAGE_NAME}@latest`,
+  };
+  const yarnMethod: InstallMethod = {
+    kind: "yarn",
+    command: "yarn",
+    args: ["global", "add", `${PACKAGE_NAME}@latest`],
+    displayCommand: `yarn global add ${PACKAGE_NAME}@latest`,
+  };
+
+  // Resolve manager ownership from the binary path before checking user-agent
+  // metadata, so an inherited runner environment cannot override global installs.
+  if (normalized.includes("/.bun/")) return bunMethod;
+  if (
+    normalized.includes("/pnpm/") ||
+    normalized.includes("/.local/share/pnpm/")
+  ) {
+    return pnpmMethod;
+  }
+  if (normalized.includes("/.yarn/") || normalized.includes("/yarn/")) {
+    return yarnMethod;
+  }
+  if (normalized.includes("/node_modules/")) return npmMethod;
+
+  if (userAgent.startsWith("bun/")) return bunMethod;
+  if (userAgent.startsWith("pnpm/")) return pnpmMethod;
+  if (userAgent.startsWith("yarn/")) return yarnMethod;
+
+  return npmMethod;
 };

@@ -53,7 +53,7 @@ pomo update                                # Check npm and upgrade to the latest
 ```
 
 > [!NOTE]
-> When passing custom break durations, tags, or descriptions via CLI flags, `--work` (`-w`) is required unless you launch with `--task <number>`.
+> When launching the TUI without a command, `--work` (`-w`) is required if you pass custom break durations, tags, or descriptions (unless you use `--task <number>`). Subcommands like `pomo start` and `pomo add` do not require `--work`.
 
 ## CLI reference
 

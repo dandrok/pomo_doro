@@ -6,11 +6,16 @@ const mockedShouldCheck = vi.hoisted(() => vi.fn(() => true));
 const mockedFetchLatest = vi.hoisted(() =>
   vi.fn<() => Promise<string | null>>(async () => null),
 );
+const mockedSet = vi.hoisted(() =>
+  vi.fn((key: string, value: unknown) => {
+    store.set(key, value);
+  }),
+);
 
 vi.mock("../utils/config", () => ({
   config: {
     get: (key: string) => store.get(key),
-    set: (key: string, value: unknown) => store.set(key, value),
+    set: mockedSet,
     delete: (key: string) => store.delete(key),
   },
 }));
@@ -33,6 +38,9 @@ describe("useUpdateCheck", () => {
     store.clear();
     mockedShouldCheck.mockReset().mockReturnValue(true);
     mockedFetchLatest.mockReset().mockResolvedValue(null);
+    mockedSet.mockReset().mockImplementation((key: string, value: unknown) => {
+      store.set(key, value);
+    });
   });
 
   it("returns null and skips background refresh when checks are disabled", () => {
@@ -73,5 +81,28 @@ describe("useUpdateCheck", () => {
     expect(store.get("updateCheck")).toMatchObject({
       latestVersion: "99.1.0",
     });
+  });
+
+  it("swallows cache write rejections without crashing the hook", async () => {
+    const unhandled = vi.fn();
+    process.on("unhandledRejection", unhandled);
+    try {
+      mockedFetchLatest.mockResolvedValueOnce("99.1.0");
+      mockedSet.mockImplementationOnce(() => {
+        throw new Error("EROFS: read-only file system");
+      });
+
+      const { result } = renderHook(() => useUpdateCheck());
+
+      await waitFor(() => {
+        expect(mockedSet).toHaveBeenCalledTimes(1);
+      });
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      expect(unhandled).not.toHaveBeenCalled();
+      expect(result.current).toBeNull();
+    } finally {
+      process.off("unhandledRejection", unhandled);
+    }
   });
 });

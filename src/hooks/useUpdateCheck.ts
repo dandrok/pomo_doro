@@ -28,11 +28,13 @@ export const useUpdateCheck = (): UpdateInfo | null => {
 
     void refreshUpdateCache({
       fetchLatest: () => fetchLatestVersion(fetch, controller.signal),
-    }).then((next) => {
-      if (!cancelled) {
-        setUpdateInfo(next);
-      }
-    });
+    })
+      .then((next) => {
+        if (!cancelled) {
+          setUpdateInfo(next);
+        }
+      })
+      .catch(() => {});
 
     return () => {
       cancelled = true;

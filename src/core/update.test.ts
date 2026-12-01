@@ -39,6 +39,36 @@ describe("runUpdateCommand", () => {
     );
   });
 
+  it("aborts before installing if a session starts during the registry check", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const runInstaller = vi.fn(() => 0);
+    const probe = vi
+      .fn<() => Promise<boolean>>()
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true);
+
+    const code = await runUpdateCommand(false, {
+      currentVersion: "1.19.0",
+      probe,
+      fetchLatest: async () => "1.20.0",
+      detectMethod: () => ({
+        kind: "npm",
+        command: "npm",
+        args: ["install", "-g", "pomo-doro-tui@latest"],
+        displayCommand: "npm install -g pomo-doro-tui@latest",
+      }),
+      runInstaller,
+    });
+
+    expect(code).toBe(1);
+    expect(probe).toHaveBeenCalledTimes(2);
+    expect(runInstaller).not.toHaveBeenCalled();
+    expect(errSpy).toHaveBeenCalledWith(
+      expect.stringContaining('Stop it with "pomo stop"'),
+    );
+  });
+
   it("returns non-zero when npm registry cannot be reached", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});

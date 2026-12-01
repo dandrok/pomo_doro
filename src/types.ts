@@ -13,6 +13,18 @@ export type Session = {
   pomodoroCount: number;
   tag?: string | undefined;
   description?: string | undefined;
+  taskId?: string | undefined;
+};
+
+export type Task = {
+  id: string;
+  title: string;
+  tag: string;
+  date: string; // "YYYY-MM-DD"
+  done: boolean;
+  pomodorosCompleted: number;
+  createdAt: string;
+  completedAt?: string | undefined;
 };
 
 export type TagBreakdown = {
@@ -48,6 +60,7 @@ export type ConfigSchema = {
   pomodoroCount: number;
   activeSession?: Session;
   history: DailyStats[];
+  tasks?: Task[];
   isMuted?: boolean;
   autoTransition?: boolean;
   recentTags?: string[];

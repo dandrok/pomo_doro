@@ -37,14 +37,14 @@ jobs:
           # Full history: the release boundary is found by scanning commits.
           fetch-depth: 0
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: npm
 
       # taiki-e/install-action v2. The tool input is required: without it the
       # step installs nothing and every `git cliff` call below fails.
-      - uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e
+      - uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960
         with:
           tool: git-cliff@2.14.2
 

@@ -44,7 +44,7 @@ jobs:
 
       # taiki-e/install-action v2. The tool input is required: without it the
       # step installs nothing and every `git cliff` call below fails.
-      - uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960
+      - uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df
         with:
           tool: git-cliff@2.14.2
 

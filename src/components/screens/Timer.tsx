@@ -1,6 +1,5 @@
-import React, { useState } from "react";
 import { useInput, Box, Text } from "ink";
-import { usePomodoroSession, useHelp } from "@hooks";
+import { usePomodoroSession, useTimerScreen, useHelp } from "@hooks";
 import {
   ProgressBar,
   FooterBar,
@@ -8,8 +7,8 @@ import {
   HELP_CONTROL,
   UpdateBanner,
 } from "@ui";
-import { config, setTaskDone, deleteTask, formatTaskProgress } from "@utils";
-import type { Mode, GoalDisplayMode, UpdateInfo } from "@types";
+import { formatTaskProgress } from "@utils";
+import type { Mode, UpdateInfo } from "@types";
 
 type TimerProps = {
   focus: number;
@@ -74,64 +73,16 @@ export const Timer = ({
   });
 
   const { isHelpOpen, toggleHelp } = useHelp();
-
-  const [goalDisplayMode, setGoalDisplayMode] = useState<GoalDisplayMode>(
-    () =>
-      (config.get("goalDisplayMode") as GoalDisplayMode | undefined) ??
-      "sessions",
-  );
-  const [doneTaskId, setDoneTaskId] = useState<string | null>(null);
-  const [taskError, setTaskError] = useState<string | null>(null);
-
-  const storedTasks = config.get("tasks") ?? [];
-  const activeTask = liveTaskId
-    ? storedTasks.find((t) => t.id === liveTaskId)
-    : undefined;
-  const hasPendingTask = Boolean(activeTask && !activeTask.done);
-  const isTaskDone = Boolean(
-    liveTaskId && (activeTask?.done || doneTaskId === liveTaskId),
-  );
-
-  const markTaskDone = () => {
-    if (!activeTask || activeTask.done) return;
-    config.set(
-      "tasks",
-      setTaskDone(config.get("tasks") ?? [], activeTask.id, true),
-    );
-    setDoneTaskId(activeTask.id);
-    setTaskError(null);
-  };
-
-  const dropLinkedTask = async () => {
-    if (!activeTask) return;
-    const unlinked = await switchTask({
-      taskId: undefined,
-      tag: liveTag,
-      description: undefined,
-    });
-    if (!unlinked) {
-      setTaskError("Could not unlink task from the running session.");
-      return;
-    }
-    config.set("tasks", deleteTask(config.get("tasks") ?? [], activeTask.id));
-    setDoneTaskId(null);
-    setTaskError(null);
-  };
-
-  const toggleGoalDisplay = () => {
-    setGoalDisplayMode((prev) => {
-      const next =
-        prev === "sessions"
-          ? "time"
-          : prev === "time"
-            ? "both"
-            : prev === "both"
-              ? "hidden"
-              : "sessions";
-      config.set("goalDisplayMode", next);
-      return next;
-    });
-  };
+  const {
+    goalDisplayMode,
+    activeTask,
+    hasPendingTask,
+    isTaskDone,
+    taskError,
+    markTaskDone,
+    dropLinkedTask,
+    toggleGoalDisplay,
+  } = useTimerScreen({ liveTaskId, liveTag, switchTask });
 
   useInput((input, key) => {
     if (isHelpOpen) return;

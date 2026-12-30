@@ -1,9 +1,10 @@
 import { Box, Text } from "ink";
 import BigText from "ink-big-text";
 import {
-  padStr,
+  formatClock,
+  formatGoalTime,
+  getGoalMultiplier,
   modeIcons,
-  ONE_MINUTE,
   IS_TEST_MODE,
   config,
   THEMES,
@@ -53,28 +54,18 @@ export const ProgressBar = ({
   const activeTheme =
     themeOverride && THEMES[themeOverride]
       ? THEMES[themeOverride]!
-      : THEMES[(config.get("timerTheme") as ThemeId) || "default"] ||
-        THEMES["default"]!;
+      : THEMES[config.get("timerTheme") || "default"] || THEMES["default"]!;
+  const activeFont: FontId = fontOverride ?? config.get("timerFont") ?? "block";
   const modeColor = activeTheme[mode];
   const progressSafe = Math.max(0, Math.min(1, progress));
   const percentage = Math.floor(progressSafe * 100);
   const doneReps = Math.floor(progressSafe * LOADING_STEPS);
   const dailyGoal = config.get("dailyGoal") ?? 8;
   const dailyFocusGoalHours = config.get("dailyFocusGoal") ?? 4;
-  const goalMultiplier = IS_TEST_MODE ? 1 : 3600;
-  const dailyFocusGoalSeconds = dailyFocusGoalHours * goalMultiplier;
+  const dailyFocusGoalSeconds = dailyFocusGoalHours * getGoalMultiplier();
 
   const isSessionGoalMet = dailyCompletedCount >= dailyGoal;
   const isTimeGoalMet = dailyFocusSeconds >= dailyFocusGoalSeconds;
-
-  const formatGoalTime = (secs: number) => {
-    if (IS_TEST_MODE) return `${secs}s`;
-    const hrs = Math.floor(secs / 3600);
-    const mins = Math.floor((secs % 3600) / 60);
-    if (hrs > 0 && mins > 0) return `${hrs}h ${mins}m`;
-    if (hrs > 0) return `${hrs}h`;
-    return `${mins}m`;
-  };
 
   const renderGoal = () => {
     if (goalDisplayMode === "sessions") {
@@ -109,15 +100,10 @@ export const ProgressBar = ({
         </Text>
       );
     }
-    if (goalDisplayMode === "hidden") {
-      return null;
-    }
-
     return null;
   };
 
-  const min = padStr(Math.floor(secondsRemaining / ONE_MINUTE));
-  const sec = padStr(secondsRemaining % ONE_MINUTE);
+  const formattedClock = formatClock(secondsRemaining).replace(":", " : ");
 
   return (
     <Box flexDirection="column" gap={1} padding={1}>
@@ -199,13 +185,11 @@ export const ProgressBar = ({
       <Box flexDirection="column" flexBasis={"center"}>
         <Box>
           <BigText
-            text={`${min} : ${sec}`}
+            text={formattedClock}
             font={
-              (fontOverride as React.ComponentProps<typeof BigText>["font"]) ??
-              (config.get("timerFont") as React.ComponentProps<
-                typeof BigText
-              >["font"]) ??
-              "block"
+              activeFont as NonNullable<
+                React.ComponentProps<typeof BigText>["font"]
+              >
             }
             colors={[modeColor]}
           />
@@ -214,15 +198,12 @@ export const ProgressBar = ({
           <Text>
             [
             <Text>
-              {FONT_CHARS[
-                fontOverride || (config.get("timerFont") as FontId) || "block"
-              ]?.filled.repeat(doneReps) || "█".repeat(doneReps)}
+              {(FONT_CHARS[activeFont]?.filled ?? "█").repeat(doneReps)}
             </Text>
             <Text>
-              {FONT_CHARS[
-                fontOverride || (config.get("timerFont") as FontId) || "block"
-              ]?.empty.repeat(LOADING_STEPS - doneReps) ||
-                "░".repeat(LOADING_STEPS - doneReps)}
+              {(FONT_CHARS[activeFont]?.empty ?? "░").repeat(
+                LOADING_STEPS - doneReps,
+              )}
             </Text>
             ]<Text> {percentage}%</Text>
           </Text>

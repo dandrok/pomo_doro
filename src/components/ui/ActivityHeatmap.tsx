@@ -1,5 +1,6 @@
 import { Box, Text } from "ink";
 import { useTheme } from "@hooks";
+import { getTodayDate } from "@utils";
 import type { DailyStats } from "@types";
 
 type ActivityHeatmapProps = {
@@ -10,11 +11,6 @@ type ActivityHeatmapProps = {
 
 const DEFAULT_WEEKS = 15;
 const DEFAULT_DAILY_GOAL = 4 * 3600; // 4 hours
-
-const getISODate = (d: Date) => {
-  const pad = (n: number) => n.toString().padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
 
 const getIntensity = (seconds: number, goal: number) => {
   if (seconds === 0) return { char: "■", color: "#333333" }; // dark gray for empty
@@ -36,19 +32,19 @@ export const ActivityHeatmap = ({
   // Map data for fast lookup by date string
   const dataMap = new Map(data.map((d) => [d.date, d.totalFocusSeconds]));
 
-  const today = new Date();
+  const today = new Date(`${getTodayDate()}T00:00:00Z`);
 
-  // Calculate day of week (Monday = 0, Sunday = 6)
-  const currentDayOfWeek = (today.getDay() + 6) % 7;
+  // Calculate day of week in UTC (Monday = 0, Sunday = 6), matching history keys
+  const currentDayOfWeek = (today.getUTCDay() + 6) % 7;
 
   // End of the grid is the Sunday of the current week
   const daysUntilSunday = 6 - currentDayOfWeek;
   const endDate = new Date(today);
-  endDate.setDate(today.getDate() + daysUntilSunday);
+  endDate.setUTCDate(today.getUTCDate() + daysUntilSunday);
 
   const totalDays = weeks * 7;
   const startDate = new Date(endDate);
-  startDate.setDate(endDate.getDate() - totalDays + 1);
+  startDate.setUTCDate(endDate.getUTCDate() - totalDays + 1);
 
   // Initialize 7 rows (Mon-Sun)
   const grid: { date: string; seconds: number }[][] = Array.from(
@@ -58,11 +54,11 @@ export const ActivityHeatmap = ({
 
   for (let i = 0; i < totalDays; i++) {
     const d = new Date(startDate);
-    d.setDate(startDate.getDate() + i);
-    const dateStr = getISODate(d);
+    d.setUTCDate(startDate.getUTCDate() + i);
+    const dateStr = getTodayDate(d);
 
     // Map to row index (Mon=0, Sun=6)
-    const rowIdx = (d.getDay() + 6) % 7;
+    const rowIdx = (d.getUTCDay() + 6) % 7;
     grid[rowIdx]!.push({
       date: dateStr,
       seconds: dataMap.get(dateStr) || 0,

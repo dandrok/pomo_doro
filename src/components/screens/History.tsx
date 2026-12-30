@@ -1,6 +1,11 @@
 import { Box, Text, useInput, useWindowSize } from "ink";
 import { useHistory, useTheme, useHelp } from "@hooks";
-import { formatTime, calculateTagTotals, config, IS_TEST_MODE } from "@utils";
+import {
+  formatTime,
+  calculateTagTotals,
+  config,
+  getGoalMultiplier,
+} from "@utils";
 import {
   ActivityHeatmap,
   Layout,
@@ -17,7 +22,7 @@ export const History = ({ onBack }: HistoryProps) => {
   const { history, totals } = useHistory();
   const tagTotals = calculateTagTotals(history);
   const dailyFocusGoalHours = config.get("dailyFocusGoal") ?? 4;
-  const goalMultiplier = IS_TEST_MODE ? 1 : 3600;
+  const goalMultiplier = getGoalMultiplier();
 
   const theme = useTheme();
   const { isHelpOpen, toggleHelp } = useHelp();

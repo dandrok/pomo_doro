@@ -2,13 +2,7 @@ import { useEffect, useState } from "react";
 import { useApp, useInput } from "ink";
 import { Timer, Router } from "@screens";
 import { useUpdateCheck } from "@hooks";
-import {
-  PRESETS,
-  FOCUS_TIME,
-  SHORT_BREAK_TIME,
-  LONG_BREAK_TIME,
-  config,
-} from "@utils";
+import { PRESETS, resolveSessionDurations, config } from "@utils";
 import { readState } from "./core";
 import type { MenuItems, Screen, Task, TimeSelectItem } from "@types";
 
@@ -23,23 +17,6 @@ type AppProps = {
         taskId?: string | undefined;
       }
     | undefined;
-};
-
-const positiveMinutes = (
-  value: number | undefined,
-  fallback: number,
-): number =>
-  typeof value === "number" && Number.isFinite(value) && value > 0
-    ? value
-    : fallback;
-
-const defaultDurations = () => {
-  const last = config.get("activeSession");
-  return {
-    focus: positiveMinutes(last?.focus, FOCUS_TIME),
-    shortBreak: positiveMinutes(last?.shortBreak, SHORT_BREAK_TIME),
-    longBreak: positiveMinutes(last?.longBreak, LONG_BREAK_TIME),
-  };
 };
 
 export const App = ({ initialSessionConfig }: AppProps) => {
@@ -146,7 +123,7 @@ export const App = ({ initialSessionConfig }: AppProps) => {
   };
 
   const onStartTask = (task: Task) => {
-    const durations = defaultDurations();
+    const durations = resolveSessionDurations({}, config.get("activeSession"));
     setTimerReturnScreen("todo");
     setSessionConfig({
       ...durations,

@@ -1,5 +1,11 @@
 import { Layout, ThemeSelect, UpdateBanner } from "@ui";
-import { menuItems, config, pruneStaleTasks, getTodayDate } from "@utils";
+import {
+  menuItems,
+  config,
+  pruneStaleTasks,
+  getTodayDate,
+  hasResumableSession,
+} from "@utils";
 import type { MenuItems, UpdateInfo } from "@types";
 
 type MainMenuProps = {
@@ -11,10 +17,7 @@ export const MainMenu = ({ onSelect, updateInfo }: MainMenuProps) => {
   const tasks = pruneStaleTasks(config.get("tasks") ?? [], getTodayDate());
   const doneCount = tasks.filter((t) => t.done).length;
   const session = config.get("activeSession");
-  const hasSavedSession =
-    session &&
-    (typeof session.focus === "number" || typeof session.time === "number");
-  const continueHint = hasSavedSession
+  const continueHint = hasResumableSession(session)
     ? session.description || session.tag
     : undefined;
 

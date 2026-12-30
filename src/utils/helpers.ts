@@ -8,8 +8,10 @@ export const getTodayDate = (now: Date = new Date()): string =>
   now.toISOString().split("T")[0]!;
 
 /** Format a countdown duration in seconds as `MM:SS`. */
-export const formatClock = (seconds: number): string =>
-  `${padStr(Math.floor(seconds / ONE_MINUTE))}:${padStr(seconds % ONE_MINUTE)}`;
+export const formatClock = (seconds: number): string => {
+  const wholeSeconds = Math.max(0, Math.floor(seconds));
+  return `${padStr(Math.floor(wholeSeconds / ONE_MINUTE))}:${padStr(wholeSeconds % ONE_MINUTE)}`;
+};
 
 export const formatTime = (seconds: number): string => {
   if (seconds < 60) return `${seconds}s`;

@@ -37,6 +37,7 @@ describe("helpers", () => {
     it("formats countdown clock as MM:SS", () => {
       expect(formatClock(0)).toBe("00:00");
       expect(formatClock(65)).toBe("01:05");
+      expect(formatClock(66.00000000000001)).toBe("01:06");
       expect(formatClock(1500)).toBe("25:00");
     });
 

@@ -30,14 +30,7 @@ export const Resume = ({ onBack, updateInfo }: ResumeProps) => {
     );
   }
 
-  const { focus, shortBreak, longBreak } = resolveSessionDurations(
-    {
-      focus: session.focus ?? session.time,
-      shortBreak: session.shortBreak,
-      longBreak: session.longBreak,
-    },
-    undefined,
-  );
+  const { focus, shortBreak, longBreak } = resolveSessionDurations({}, session);
 
   return (
     <Timer

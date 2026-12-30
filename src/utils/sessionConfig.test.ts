@@ -48,5 +48,15 @@ describe("sessionConfig", () => {
       shortBreak: SHORT_BREAK_TIME,
       longBreak: LONG_BREAK_TIME,
     });
+
+    const storedWithoutLongBreak = resolveSessionDurations(
+      {},
+      { focus: 25, shortBreak: 10 },
+    );
+    expect(storedWithoutLongBreak).toEqual({
+      focus: 25,
+      shortBreak: 10,
+      longBreak: LONG_BREAK_TIME,
+    });
   });
 });

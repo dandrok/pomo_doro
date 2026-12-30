@@ -10,9 +10,8 @@ vi.mock("../utils/config", () => ({
     delete: (key: string) => store.delete(key),
     path: "/tmp/pomo-commands-test/config.json",
   },
-  configDir: "/tmp/pomo-commands-test",
-  statusFile: "/tmp/pomo-commands-test/current.txt",
-  stateFile: "/tmp/pomo-commands-test/state.json",
+  getStatusFile: () => "/tmp/pomo-commands-test/current.txt",
+  getStateFile: () => "/tmp/pomo-commands-test/state.json",
   socketPath: "/tmp/pomo-commands-test/s.sock",
 }));
 
@@ -21,7 +20,7 @@ const {
   runTodoCommand,
   runDoneTaskCommand,
   resolveTaskByIndex,
-} = await import("./commands");
+} = await import("./taskCommands");
 
 describe("CLI task commands", () => {
   beforeEach(() => {

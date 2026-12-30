@@ -1,17 +1,15 @@
 import fs from "node:fs";
 import {
   config,
-  statusFile,
+  getStatusFile,
   ONE_MINUTE,
-  FOCUS_TIME,
-  SHORT_BREAK_TIME,
-  LONG_BREAK_TIME,
+  resolveSessionDurations,
   getNextSessionType,
   updateFocusTime,
   incrementPomodoroCount,
   incrementTaskPomodoro,
   notifyUser,
-  padStr,
+  formatClock,
   modeIcons,
 } from "@utils";
 import type { DailyStats, Mode } from "@types";
@@ -25,24 +23,6 @@ import {
 } from "./state";
 
 export type SessionOwner = "tui" | "headless";
-
-/**
- * A phase length has to be positive, or the clock never leaves zero: tick()
- * would find secondsRemaining already at 0 and call handleTimeUp on every
- * pass, counting a completed pomodoro a second for as long as it ran.
- *
- * Zero reaches here more easily than it looks. Resume reads `focus` straight
- * out of config.json with `??`, which passes 0 through untouched, and
- * `pomo start` inherits durations from the last stored session. So this
- * guards the boundary rather than trusting either caller.
- */
-const positiveMinutes = (
-  value: number | undefined,
-  fallback: number,
-): number =>
-  typeof value === "number" && Number.isFinite(value) && value > 0
-    ? value
-    : fallback;
 
 export type SessionInit = {
   focus: number;
@@ -92,9 +72,14 @@ export class Session {
 
   constructor(init: SessionInit) {
     this.owner = init.owner;
-    this.focus = positiveMinutes(init.focus, FOCUS_TIME);
-    this.shortBreak = positiveMinutes(init.shortBreak, SHORT_BREAK_TIME);
-    this.longBreak = positiveMinutes(init.longBreak, LONG_BREAK_TIME);
+    const durations = resolveSessionDurations({
+      focus: init.focus,
+      shortBreak: init.shortBreak,
+      longBreak: init.longBreak,
+    });
+    this.focus = durations.focus;
+    this.shortBreak = durations.shortBreak;
+    this.longBreak = durations.longBreak;
     this.tag = init.tag;
     this.description = init.description;
     this.taskId = init.taskId;
@@ -184,7 +169,7 @@ export class Session {
     // still be pending or start after this point. Advisory, so a failure is
     // not worth reporting.
     try {
-      fs.unlinkSync(statusFile);
+      fs.unlinkSync(getStatusFile());
     } catch {
       // Already gone, or never written.
     }
@@ -395,13 +380,10 @@ export class Session {
   private writeStatusFile(): void {
     if (this.stopped) return;
 
-    const min = padStr(Math.floor(this.secondsRemaining / ONE_MINUTE));
-    const sec = padStr(this.secondsRemaining % ONE_MINUTE);
-
     try {
       fs.writeFileSync(
-        statusFile,
-        `${modeIcons[this.mode]} ${min}:${sec}`,
+        getStatusFile(),
+        `${modeIcons[this.mode]} ${formatClock(this.secondsRemaining)}`,
         "utf-8",
       );
     } catch {

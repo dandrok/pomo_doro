@@ -2,10 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   config,
-  stateFile,
-  FOCUS_TIME,
-  SHORT_BREAK_TIME,
-  LONG_BREAK_TIME,
+  getStateFile,
+  getTodayDate,
+  resolveSessionDurations,
 } from "@utils";
 import type { DailyStats, Mode } from "@types";
 
@@ -48,7 +47,7 @@ export type PomoState = {
 
 export const HISTORY_WINDOW_DAYS = 14;
 
-export const todayDate = (): string => new Date().toISOString().split("T")[0]!;
+export const todayDate = (): string => getTodayDate();
 
 export const todayStatsOf = (
   history: DailyStats[],
@@ -94,6 +93,7 @@ export const idleState = (history?: DailyStats[]): PomoState => {
   const days = history ?? config.get("history") ?? [];
   const date = todayDate();
   const last = config.get("activeSession");
+  const { focus, shortBreak, longBreak } = resolveSessionDurations({}, last);
 
   return {
     version: 1,
@@ -104,9 +104,9 @@ export const idleState = (history?: DailyStats[]): PomoState => {
     totalSeconds: 0,
     progress: 0,
     pomodoroCount: config.get("pomodoroCount") ?? 0,
-    focus: last?.focus ?? FOCUS_TIME,
-    shortBreak: last?.shortBreak ?? SHORT_BREAK_TIME,
-    longBreak: last?.longBreak ?? LONG_BREAK_TIME,
+    focus,
+    shortBreak,
+    longBreak,
     owner: "none",
     pid: 0,
     today: todayStatsOf(days, date),
@@ -122,15 +122,16 @@ export const idleState = (history?: DailyStats[]): PomoState => {
  * briefly overlap while one is shutting down.
  */
 export const writeState = (state: PomoState): void => {
+  const statePath = getStateFile();
   const tmp = path.join(
-    path.dirname(stateFile),
+    path.dirname(statePath),
     `.state.${process.pid}.${Date.now()}.tmp`,
   );
 
   try {
-    fs.mkdirSync(path.dirname(stateFile), { recursive: true });
+    fs.mkdirSync(path.dirname(statePath), { recursive: true });
     fs.writeFileSync(tmp, `${JSON.stringify(state, null, 2)}\n`, "utf-8");
-    fs.renameSync(tmp, stateFile);
+    fs.renameSync(tmp, statePath);
   } catch {
     // A status file that cannot be written must never take the timer down.
     try {
@@ -147,7 +148,7 @@ export const writeIdleState = (history?: DailyStats[]): void => {
 
 export const readState = (): PomoState | null => {
   try {
-    const raw = fs.readFileSync(stateFile, "utf-8");
+    const raw = fs.readFileSync(getStateFile(), "utf-8");
     const parsed = JSON.parse(raw) as PomoState;
     return parsed.version === 1 ? parsed : null;
   } catch {

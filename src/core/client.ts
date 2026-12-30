@@ -1,22 +1,18 @@
 import net from "node:net";
-import { socketPath } from "@utils";
+import {
+  socketPath,
+  CONTROL_VERBS,
+  isControlVerb,
+  type ControlVerb,
+} from "@utils";
 import type { PomoState } from "./state";
 
 /** Commands the owner accepts over the control socket. */
-export const COMMANDS = [
-  "status",
-  "pause",
-  "resume",
-  "toggle",
-  "skip",
-  "reset",
-  "stop",
-] as const;
+export const COMMANDS = CONTROL_VERBS;
 
-export type CommandName = (typeof COMMANDS)[number];
+export type CommandName = ControlVerb;
 
-export const isCommand = (value: string): value is CommandName =>
-  (COMMANDS as readonly string[]).includes(value);
+export const isCommand = isControlVerb;
 
 export type CommandResponse =
   { ok: true; state: PomoState } | { ok: false; error: string };

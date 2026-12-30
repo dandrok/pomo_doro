@@ -5,22 +5,43 @@ import type { ConfigSchema } from "@types";
 
 const IS_TEST_MODE = process.env["NODE_ENV"] === "test";
 
-export const config = new Conf<ConfigSchema>({
-  projectName: IS_TEST_MODE ? "pomo-doro-test" : "pomo-doro",
-  defaults: {
-    pomodoroCount: 0,
-    history: [],
-    isMuted: false,
+let store: Conf<ConfigSchema> | undefined;
+
+const getStore = (): Conf<ConfigSchema> => {
+  if (!store) {
+    store = new Conf<ConfigSchema>({
+      projectName: IS_TEST_MODE ? "pomo-doro-test" : "pomo-doro",
+      defaults: {
+        pomodoroCount: 0,
+        history: [],
+        isMuted: false,
+      },
+    });
+  }
+  return store;
+};
+
+/**
+ * Lazy proxy around `Conf` so importing `@utils` never touches the filesystem
+ * until a caller actually reads or writes config state.
+ */
+export const config = new Proxy({} as Conf<ConfigSchema>, {
+  get(_target, prop) {
+    const target = getStore();
+    const value = Reflect.get(target, prop, target);
+    return typeof value === "function" ? value.bind(target) : value;
   },
 });
 
-export const configDir = path.dirname(config.path);
+const getConfigDir = (): string => path.dirname(getStore().path);
 
 /** Legacy one-line status for tmux / starship: "◈ 24:59". */
-export const statusFile = path.join(configDir, "current.txt");
+export const getStatusFile = (): string =>
+  path.join(getConfigDir(), "current.txt");
 
 /** Machine-readable session state, watched by the Omarchy bar widget. */
-export const stateFile = path.join(configDir, "state.json");
+export const getStateFile = (): string =>
+  path.join(getConfigDir(), "state.json");
 
 /**
  * Control socket for whichever process currently owns the clock.

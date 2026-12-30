@@ -2,23 +2,13 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
   config,
-  ONE_MINUTE,
-  padStr,
+  formatClock,
   formatTime,
   modeIcons,
-  FOCUS_TIME,
-  SHORT_BREAK_TIME,
-  LONG_BREAK_TIME,
   HEADLESS_VERB,
-  createTask,
-  pruneStaleTasks,
-  getTodayDate,
-  setTaskDone,
-  formatTaskProgress,
-  recordRecentTag,
-  type AddTaskArgs,
+  resolveSessionDurations,
 } from "@utils";
-import type { Mode, Task } from "@types";
+import type { Mode } from "@types";
 import { probeOwner, sendCommand, type CommandName } from "./client";
 import { claimOwnership, serve, shutdown } from "./server";
 import { Session, type SessionInit } from "./session";
@@ -39,9 +29,6 @@ const MODE_LABELS: Record<Mode, string> = {
   longBreak: "Long break",
 };
 
-const clock = (seconds: number): string =>
-  `${padStr(Math.floor(seconds / ONE_MINUTE))}:${padStr(seconds % ONE_MINUTE)}`;
-
 export const formatState = (state: PomoState): string => {
   const today = `Today: ${state.today.completedPomodoros} pomodoro(s) · ${formatTime(
     state.today.focusSeconds,
@@ -56,7 +43,7 @@ export const formatState = (state: PomoState): string => {
 
   return [
     `${modeIcons[state.mode]} ${label}${tag}${paused}`,
-    `${clock(state.secondsRemaining)} · ${percent}% · ${state.pomodoroCount} completed this session`,
+    `${formatClock(state.secondsRemaining)} · ${percent}% · ${state.pomodoroCount} completed this session`,
     today,
   ].join("\n");
 };
@@ -65,21 +52,17 @@ const resolveDurations = (options: StartOptions): SessionInit => {
   // An explicit flag wins; otherwise reuse the last session's shape so
   // `pomo start` from the bar matches how you actually work.
   const last = config.get("activeSession");
-
-  const shortBreak = options.shortBreak ?? last?.shortBreak ?? SHORT_BREAK_TIME;
+  const durations = resolveSessionDurations(
+    {
+      focus: options.focus,
+      shortBreak: options.shortBreak,
+      longBreak: options.longBreak,
+    },
+    last,
+  );
 
   return {
-    focus: options.focus ?? last?.focus ?? FOCUS_TIME,
-    shortBreak,
-    // An explicit --break derives the long break from it before the last
-    // session's value is consulted, so `pomo start -b 10` means the same thing
-    // here as it does through the TUI's parser in cliParser.ts. Without that
-    // ordering, a stored longBreak silently outranks the flag you just typed.
-    longBreak:
-      options.longBreak ??
-      (options.shortBreak
-        ? options.shortBreak * 3
-        : (last?.longBreak ?? LONG_BREAK_TIME)),
+    ...durations,
     tag: options.tag ?? last?.tag,
     description: options.description ?? last?.description,
     taskId: options.taskId,
@@ -221,86 +204,5 @@ export const runControlCommand = async (
         )}`
       : formatState(response.state),
   );
-  return 0;
-};
-
-const loadTasks = (): Task[] => {
-  const stored = config.get("tasks") ?? [];
-  const pruned = pruneStaleTasks(stored, getTodayDate());
-  if (pruned.length !== stored.length) {
-    config.set("tasks", pruned);
-  }
-  return pruned;
-};
-
-const pickTaskAtIndex = (tasks: Task[], taskIndex: number): Task => {
-  const target = tasks[taskIndex - 1];
-  if (!target) {
-    throw new Error(
-      `Task #${taskIndex} not found. Run 'pomo todo' to see your tasks.`,
-    );
-  }
-  return target;
-};
-
-export const resolveTaskByIndex = (taskIndex: number): Task =>
-  pickTaskAtIndex(loadTasks(), taskIndex);
-
-export const runAddTaskCommand = (
-  input: AddTaskArgs,
-  asJson = false,
-): number => {
-  const tasks = loadTasks();
-  const task = createTask(input, getTodayDate());
-  recordRecentTag(task.tag);
-  config.set("tasks", [...tasks, task]);
-
-  if (asJson) {
-    console.log(JSON.stringify(task, null, 2));
-    return 0;
-  }
-
-  console.log(`Added: [${task.tag}] ${task.title}`);
-  return 0;
-};
-
-export const runTodoCommand = (asJson = false): number => {
-  const tasks = loadTasks();
-
-  if (asJson) {
-    console.log(JSON.stringify({ tasks }, null, 2));
-    return 0;
-  }
-
-  if (tasks.length === 0) {
-    console.log('No tasks in Todo. Add one with `pomo add "<title>"`.');
-    return 0;
-  }
-
-  tasks.forEach((task, idx) => {
-    const check = task.done ? "[✓]" : "[ ]";
-    const progress = formatTaskProgress(task);
-    const suffix = progress ? ` ${progress}` : "";
-    console.log(`${idx + 1}. ${check} ${task.title} [${task.tag}]${suffix}`);
-  });
-  return 0;
-};
-
-export const runDoneTaskCommand = (
-  taskIndex: number,
-  asJson = false,
-): number => {
-  const tasks = loadTasks();
-  const target = pickTaskAtIndex(tasks, taskIndex);
-  const updated = setTaskDone(tasks, target.id, true);
-  config.set("tasks", updated);
-  const finished = updated.find((t) => t.id === target.id) ?? target;
-
-  if (asJson) {
-    console.log(JSON.stringify(finished, null, 2));
-    return 0;
-  }
-
-  console.log(`Done: [✓] ${finished.title} [${finished.tag}]`);
   return 0;
 };

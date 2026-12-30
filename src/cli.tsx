@@ -6,9 +6,7 @@ import {
   config,
   HEADLESS_VERB,
   APP_VERSION,
-  FOCUS_TIME,
-  SHORT_BREAK_TIME,
-  LONG_BREAK_TIME,
+  resolveSessionDurations,
 } from "@utils";
 import {
   runHeadless,
@@ -140,14 +138,14 @@ const main = async (): Promise<void> => {
           description: sessionConfig.description ?? task.title,
         }
       : {
-          focus: overrides?.focus ?? last?.focus ?? FOCUS_TIME,
-          shortBreak:
-            overrides?.shortBreak ?? last?.shortBreak ?? SHORT_BREAK_TIME,
-          longBreak:
-            overrides?.longBreak ??
-            (overrides?.shortBreak
-              ? overrides.shortBreak * 3
-              : (last?.longBreak ?? LONG_BREAK_TIME)),
+          ...resolveSessionDurations(
+            {
+              focus: overrides?.focus,
+              shortBreak: overrides?.shortBreak,
+              longBreak: overrides?.longBreak,
+            },
+            last,
+          ),
           tag: overrides?.tag ?? task.tag,
           description: overrides?.description ?? task.title,
           taskId: task.id,

@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- git-cliff: end of header -->
 
+## [1.20.1] - 2026-12-30
+
+### 🐛 Bug Fixes
+- **resume**: Pass saved session via stored parameter
+- **helpers**: Floor seconds in formatClock for fractional durations
+- **test**: Force interactive mode in Resume Ink render test for CI
+- **hooks**: Read fresh task state in useTimerScreen callbacks
+- **hooks**: Refresh local state for externally completed task
+### 🛠 Refactoring
+- **utils**: Unify historyLogic, date/clock helpers, and sessionConfig
+- **config**: Lazy-load conf store and fix Resume hook ordering
+- **hooks**: Remove dead timer/history write code and extract useTimerScreen
+- **screens**: Unify helpers, align heatmap to UTC, add Appearance help
+- **ui**: Simplify theme lookup, UTC heatmap math, and index cycling
+### 📚 Documentation
+- Update README project structure for refactored modules
+### 🧪 Testing
+- **vitest**: Default to node environment and opt hook tests into jsdom
+### 📦 Dependencies
+- **deps-dev**: Bump eslint
+- **deps-dev**: Bump the dependencies group across 1 directory with 5 updates
+- **deps**: Bump the actions group across 1 directory with 2 updates
+## [1.20.0] - 2026-12-01
+
 ## [1.20.0] - 2026-12-01
 
 ### ✨ Features

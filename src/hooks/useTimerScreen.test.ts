@@ -106,4 +106,32 @@ describe("useTimerScreen", () => {
       expect(store.get("goalDisplayMode")).toBe(expected);
     }
   });
+
+  it("reads fresh task state so an externally completed task is not overwritten", () => {
+    store.set("tasks", [sampleTask]);
+    const switchTask = vi.fn(async () => true);
+
+    const { result } = renderHook(() =>
+      useTimerScreen({
+        liveTaskId: "task-1",
+        liveTag: "Coding",
+        switchTask,
+      }),
+    );
+
+    const externalCompletion = {
+      ...sampleTask,
+      done: true,
+      completedAt: "2026-12-30T11:00:00Z",
+    };
+    store.set("tasks", [externalCompletion]);
+
+    act(() => {
+      result.current.markTaskDone();
+    });
+
+    expect((store.get("tasks") as Task[])[0]?.completedAt).toBe(
+      "2026-12-30T11:00:00Z",
+    );
+  });
 });

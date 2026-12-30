@@ -41,17 +41,25 @@ export const useTimerScreen = ({
   );
 
   const markTaskDone = useCallback(() => {
-    if (!activeTask || activeTask.done) return;
+    if (!liveTaskId) return;
+    const current = (config.get("tasks") ?? []).find(
+      (t) => t.id === liveTaskId,
+    );
+    if (!current || current.done) return;
     config.set(
       "tasks",
-      setTaskDone(config.get("tasks") ?? [], activeTask.id, true),
+      setTaskDone(config.get("tasks") ?? [], current.id, true),
     );
-    setDoneTaskId(activeTask.id);
+    setDoneTaskId(current.id);
     setTaskError(null);
-  }, [activeTask]);
+  }, [liveTaskId]);
 
   const dropLinkedTask = useCallback(async () => {
-    if (!activeTask) return;
+    if (!liveTaskId) return;
+    const current = (config.get("tasks") ?? []).find(
+      (t) => t.id === liveTaskId,
+    );
+    if (!current) return;
     const unlinked = await switchTask({
       taskId: undefined,
       tag: liveTag,
@@ -61,10 +69,10 @@ export const useTimerScreen = ({
       setTaskError("Could not unlink task from the running session.");
       return;
     }
-    config.set("tasks", deleteTask(config.get("tasks") ?? [], activeTask.id));
+    config.set("tasks", deleteTask(config.get("tasks") ?? [], current.id));
     setDoneTaskId(null);
     setTaskError(null);
-  }, [activeTask, liveTag, switchTask]);
+  }, [liveTaskId, liveTag, switchTask]);
 
   const toggleGoalDisplay = useCallback(() => {
     setGoalDisplayMode((prev) => {

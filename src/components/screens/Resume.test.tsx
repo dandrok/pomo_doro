@@ -120,7 +120,12 @@ describe("Resume update notice", () => {
       />
     );
 
-    const instance = render(node, { stdout, stdin, patchConsole: false });
+    const instance = render(node, {
+      stdout,
+      stdin,
+      patchConsole: false,
+      interactive: true,
+    });
     await vi.waitFor(() => {
       expect(stripVTControlCharacters(output)).toContain(
         "No previous session found.",

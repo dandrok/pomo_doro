@@ -45,7 +45,12 @@ export const useTimerScreen = ({
     const current = (config.get("tasks") ?? []).find(
       (t) => t.id === liveTaskId,
     );
-    if (!current || current.done) return;
+    if (!current) return;
+    if (current.done) {
+      setDoneTaskId(current.id);
+      setTaskError(null);
+      return;
+    }
     config.set(
       "tasks",
       setTaskDone(config.get("tasks") ?? [], current.id, true),

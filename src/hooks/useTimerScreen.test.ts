@@ -133,5 +133,7 @@ describe("useTimerScreen", () => {
     expect((store.get("tasks") as Task[])[0]?.completedAt).toBe(
       "2026-12-30T11:00:00Z",
     );
+    expect(result.current.hasPendingTask).toBe(false);
+    expect(result.current.isTaskDone).toBe(true);
   });
 });

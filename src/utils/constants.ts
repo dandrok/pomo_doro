@@ -29,6 +29,22 @@ export const FOCUS_TIME = IS_TEST_MODE ? 0.1 : 25; // 6 seconds in test
 export const SHORT_BREAK_TIME = IS_TEST_MODE ? 0.05 : 5; // 3 seconds in test
 export const LONG_BREAK_TIME = IS_TEST_MODE ? 0.1 : 15; // 6 seconds in test
 
+/** Verbs accepted both as CLI control subcommands and over the IPC socket. */
+export const CONTROL_VERBS = [
+  "status",
+  "pause",
+  "resume",
+  "toggle",
+  "skip",
+  "reset",
+  "stop",
+] as const;
+
+export type ControlVerb = (typeof CONTROL_VERBS)[number];
+
+export const isControlVerb = (value: string): value is ControlVerb =>
+  (CONTROL_VERBS as readonly string[]).includes(value);
+
 export const textColor: Record<Mode, InkColor> = {
   work: "system",
   shortBreak: "cyanBright",

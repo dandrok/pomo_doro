@@ -1,15 +1,12 @@
 import crypto from "node:crypto";
 import type { Task } from "@types";
+import { getTodayDate } from "./helpers";
 
 export const TASK_RETENTION_DAYS = 7;
 export const MAX_TASK_TITLE_LENGTH = 60;
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MS_PER_DAY = 86_400_000;
-
-/** Current UTC calendar date as YYYY-MM-DD, matching session history keys. */
-export const getTodayDate = (now: Date = new Date()): string =>
-  now.toISOString().split("T")[0]!;
 
 const daysBetween = (earlierDate: string, laterDate: string): number => {
   if (!DATE_RE.test(earlierDate) || !DATE_RE.test(laterDate)) {

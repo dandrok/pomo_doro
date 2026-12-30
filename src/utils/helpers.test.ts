@@ -1,5 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { padStr, getNextSessionType, formatTime } from "./helpers";
+import {
+  padStr,
+  getNextSessionType,
+  formatTime,
+  formatClock,
+  formatGoalTime,
+  getTodayDate,
+} from "./helpers";
 
 describe("helpers", () => {
   describe("padStr", () => {
@@ -23,6 +30,22 @@ describe("helpers", () => {
       expect(formatTime(3600)).toBe("1h 0m");
       expect(formatTime(3661)).toBe("1h 1m");
       expect(formatTime(7320)).toBe("2h 2m");
+    });
+  });
+
+  describe("formatClock & formatGoalTime & getTodayDate", () => {
+    it("formats countdown clock as MM:SS", () => {
+      expect(formatClock(0)).toBe("00:00");
+      expect(formatClock(65)).toBe("01:05");
+      expect(formatClock(1500)).toBe("25:00");
+    });
+
+    it("formats goal durations in test mode using seconds", () => {
+      expect(formatGoalTime(45)).toBe("45s");
+    });
+
+    it("extracts UTC YYYY-MM-DD from Date", () => {
+      expect(getTodayDate(new Date("2026-12-30T23:45:00Z"))).toBe("2026-12-30");
     });
   });
 

@@ -6,6 +6,9 @@ import {
   formatClock,
   formatGoalTime,
   getTodayDate,
+  utcMondayWeekdayIndex,
+  addUtcDays,
+  cycleIndex,
 } from "./helpers";
 
 describe("helpers", () => {
@@ -47,6 +50,20 @@ describe("helpers", () => {
 
     it("extracts UTC YYYY-MM-DD from Date", () => {
       expect(getTodayDate(new Date("2026-12-30T23:45:00Z"))).toBe("2026-12-30");
+    });
+
+    it("maps UTC weekdays Monday=0 through Sunday=6 and shifts UTC days across month boundaries", () => {
+      expect(utcMondayWeekdayIndex(new Date("2026-12-28T00:00:00Z"))).toBe(0);
+      expect(utcMondayWeekdayIndex(new Date("2026-12-27T23:59:59Z"))).toBe(6);
+      expect(
+        getTodayDate(addUtcDays(new Date("2026-12-30T00:00:00Z"), 3)),
+      ).toBe("2027-01-02");
+    });
+
+    it("cycles indices cleanly with wraparound and empty-list safety", () => {
+      expect(cycleIndex(0, 3, "prev")).toBe(2);
+      expect(cycleIndex(2, 3, "next")).toBe(0);
+      expect(cycleIndex(0, 0, "prev")).toBe(0);
     });
   });
 

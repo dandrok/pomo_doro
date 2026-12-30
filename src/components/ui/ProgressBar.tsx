@@ -7,7 +7,7 @@ import {
   modeIcons,
   IS_TEST_MODE,
   config,
-  THEMES,
+  resolveTheme,
   FONT_CHARS,
 } from "@utils";
 import type { Mode, GoalDisplayMode, FontId, ThemeId } from "@types";
@@ -51,15 +51,15 @@ export const ProgressBar = ({
   fontOverride,
   themeOverride,
 }: ProgressBarProps) => {
-  const activeTheme =
-    themeOverride && THEMES[themeOverride]
-      ? THEMES[themeOverride]!
-      : THEMES[config.get("timerTheme") || "default"] || THEMES["default"]!;
+  const activeTheme = resolveTheme(themeOverride ?? config.get("timerTheme"));
   const activeFont: FontId = fontOverride ?? config.get("timerFont") ?? "block";
+  const barChars = FONT_CHARS[activeFont] ?? { filled: "█", empty: "░" };
   const modeColor = activeTheme[mode];
   const progressSafe = Math.max(0, Math.min(1, progress));
   const percentage = Math.floor(progressSafe * 100);
   const doneReps = Math.floor(progressSafe * LOADING_STEPS);
+  const filledBar = barChars.filled.repeat(doneReps);
+  const emptyBar = barChars.empty.repeat(Math.max(0, LOADING_STEPS - doneReps));
   const dailyGoal = config.get("dailyGoal") ?? 8;
   const dailyFocusGoalHours = config.get("dailyFocusGoal") ?? 4;
   const dailyFocusGoalSeconds = dailyFocusGoalHours * getGoalMultiplier();
@@ -196,16 +196,8 @@ export const ProgressBar = ({
         </Box>
         <Box>
           <Text>
-            [
-            <Text>
-              {(FONT_CHARS[activeFont]?.filled ?? "█").repeat(doneReps)}
-            </Text>
-            <Text>
-              {(FONT_CHARS[activeFont]?.empty ?? "░").repeat(
-                LOADING_STEPS - doneReps,
-              )}
-            </Text>
-            ]<Text> {percentage}%</Text>
+            [{filledBar}
+            {emptyBar}] {percentage}%
           </Text>
         </Box>
         {isPaused && progress === 0 && (

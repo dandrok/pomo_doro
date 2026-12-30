@@ -1,6 +1,6 @@
 import { Box, Text } from "ink";
 import { useTheme } from "@hooks";
-import { getTodayDate } from "@utils";
+import { addUtcDays, getTodayDate, utcMondayWeekdayIndex } from "@utils";
 import type { DailyStats } from "@types";
 
 type ActivityHeatmapProps = {
@@ -34,17 +34,12 @@ export const ActivityHeatmap = ({
 
   const today = new Date(`${getTodayDate()}T00:00:00Z`);
 
-  // Calculate day of week in UTC (Monday = 0, Sunday = 6), matching history keys
-  const currentDayOfWeek = (today.getUTCDay() + 6) % 7;
-
-  // End of the grid is the Sunday of the current week
-  const daysUntilSunday = 6 - currentDayOfWeek;
-  const endDate = new Date(today);
-  endDate.setUTCDate(today.getUTCDate() + daysUntilSunday);
+  // End the grid on the Sunday of the current UTC week (Mon=0 .. Sun=6)
+  const daysUntilSunday = 6 - utcMondayWeekdayIndex(today);
+  const endDate = addUtcDays(today, daysUntilSunday);
 
   const totalDays = weeks * 7;
-  const startDate = new Date(endDate);
-  startDate.setUTCDate(endDate.getUTCDate() - totalDays + 1);
+  const startDate = addUtcDays(endDate, -(totalDays - 1));
 
   // Initialize 7 rows (Mon-Sun)
   const grid: { date: string; seconds: number }[][] = Array.from(
@@ -53,12 +48,9 @@ export const ActivityHeatmap = ({
   );
 
   for (let i = 0; i < totalDays; i++) {
-    const d = new Date(startDate);
-    d.setUTCDate(startDate.getUTCDate() + i);
+    const d = addUtcDays(startDate, i);
     const dateStr = getTodayDate(d);
-
-    // Map to row index (Mon=0, Sun=6)
-    const rowIdx = (d.getUTCDay() + 6) % 7;
+    const rowIdx = utcMondayWeekdayIndex(d);
     grid[rowIdx]!.push({
       date: dateStr,
       seconds: dataMap.get(dateStr) || 0,

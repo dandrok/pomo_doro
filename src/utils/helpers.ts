@@ -7,6 +7,30 @@ export const padStr = (num: number): string => String(num).padStart(2, "0");
 export const getTodayDate = (now: Date = new Date()): string =>
   now.toISOString().split("T")[0]!;
 
+/** UTC day of week indexed from Monday (`0 = Mon ... 6 = Sun`). */
+export const utcMondayWeekdayIndex = (date: Date): number =>
+  (date.getUTCDay() + 6) % 7;
+
+/** Return a new `Date` shifted by `days` UTC calendar days. */
+export const addUtcDays = (date: Date, days: number): Date => {
+  const next = new Date(date);
+  next.setUTCDate(next.getUTCDate() + days);
+  return next;
+};
+
+/** Wrap an array index by `delta`, returning `0` when the list is empty. */
+export const wrapIndex = (
+  index: number,
+  delta: number,
+  length: number,
+): number => (length <= 0 ? 0 : (index + delta + length) % length);
+
+export const cycleIndex = (
+  index: number,
+  length: number,
+  direction: "prev" | "next",
+): number => wrapIndex(index, direction === "prev" ? -1 : 1, length);
+
 /** Format a countdown duration in seconds as `MM:SS`. */
 export const formatClock = (seconds: number): string => {
   const wholeSeconds = Math.max(0, Math.floor(seconds));

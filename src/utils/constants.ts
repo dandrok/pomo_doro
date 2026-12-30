@@ -4,6 +4,7 @@ import type {
   InkColor,
   Preset,
   TimeSelectItem,
+  ThemeId,
 } from "../types";
 import packageJson from "../../package.json" with { type: "json" };
 
@@ -232,3 +233,6 @@ export const FONT_CHARS: Record<string, { filled: string; empty: string }> = {
   tiny: { filled: "▪", empty: "▫" },
   "3d": { filled: "█", empty: "░" },
 };
+
+export const resolveTheme = (themeId?: ThemeId): ThemePalette =>
+  (themeId && THEMES[themeId]) || THEMES["default"]!;

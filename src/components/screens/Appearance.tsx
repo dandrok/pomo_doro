@@ -1,6 +1,6 @@
 import { Box, Text, useInput } from "ink";
 import { useState } from "react";
-import { config, THEMES } from "@utils";
+import { config, cycleIndex, THEMES } from "@utils";
 import { useHelp } from "@hooks";
 import {
   ProgressBar,
@@ -27,9 +27,6 @@ const FONTS: FontId[] = [
 ];
 
 const THEME_KEYS = Object.keys(THEMES) as ThemeId[];
-
-const wrapIndex = (index: number, delta: number, length: number): number =>
-  (index + delta + length) % length;
 
 const FOOTER_CONTROLS: Control[] = [
   {
@@ -94,15 +91,23 @@ export const Appearance = ({ onBack }: AppearanceProps) => {
       return;
     }
 
-    if (key.leftArrow || key.rightArrow) {
-      const delta = key.leftArrow ? -1 : 1;
-      setFontIdx((prev) => wrapIndex(prev, delta, FONTS.length));
+    if (key.leftArrow) {
+      setFontIdx((prev) => cycleIndex(prev, FONTS.length, "prev"));
       return;
     }
 
-    if (key.upArrow || key.downArrow) {
-      const delta = key.upArrow ? -1 : 1;
-      setThemeIdx((prev) => wrapIndex(prev, delta, THEME_KEYS.length));
+    if (key.rightArrow) {
+      setFontIdx((prev) => cycleIndex(prev, FONTS.length, "next"));
+      return;
+    }
+
+    if (key.upArrow) {
+      setThemeIdx((prev) => cycleIndex(prev, THEME_KEYS.length, "prev"));
+      return;
+    }
+
+    if (key.downArrow) {
+      setThemeIdx((prev) => cycleIndex(prev, THEME_KEYS.length, "next"));
     }
   });
 

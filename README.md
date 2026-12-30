@@ -169,18 +169,19 @@ src/
 ├── app.tsx              Top-level TUI state and screen routing
 ├── types.ts             Shared TypeScript types (@types)
 ├── core/                Headless timer daemon, IPC socket, state writer, and updater
-│   ├── session.ts       Countdown loop, phase transitions, history, notifications
-│   ├── server.ts        Control socket ownership and command handling
-│   ├── client.ts        Liveness probe and one-shot client commands
-│   ├── state.ts         Atomic state.json writer
-│   ├── commands.ts      Headless start, control, and task verbs
-│   └── update.ts        `pomo update` runner
-├── terminal/            Terminal lifecycle and POSIX signal cleanup
+│   ├── session.ts         Countdown loop, phase transitions, history, notifications
+│   ├── server.ts          Control socket ownership and command handling
+│   ├── client.ts          Liveness probe and one-shot client commands
+│   ├── state.ts           Atomic state.json writer
+│   ├── sessionCommands.ts Headless start and session control verbs
+│   ├── taskCommands.ts    CLI task add, todo, and done commands
+│   └── update.ts          `pomo update` runner
+├── terminal/              Terminal lifecycle and POSIX signal cleanup
 ├── components/
-│   ├── screens/         MainMenu, Todo, TimeSelect, SessionSetup, Timer, History, Settings, About, Resume, Router
-│   └── ui/              Layout, ProgressBar, UpdateBanner, HelpOverlay, FooterBar, TaskRow, TaskForm, TextInput, ...
-├── hooks/               useTimer, useHistory, usePomodoroSession, useTasks, useUpdateCheck, ...
-└── utils/               config, constants, helpers, historyLogic, notifications, tags, taskLogic, textEditor, updateCheck, cliParser
+│   ├── screens/           MainMenu, Todo, TimeSelect, SessionSetup, Timer, History, Settings, About, Resume, Router
+│   └── ui/                Layout, ProgressBar, UpdateBanner, HelpOverlay, FooterBar, TaskRow, TaskForm, TextInput, ...
+├── hooks/                 useHistory, usePomodoroSession, useTimerScreen, useTasks, useUpdateCheck, ...
+└── utils/                 config, constants, helpers, sessionConfig, historyLogic, notifications, tags, taskLogic, textEditor, updateCheck, cliParser
 ```
 
 CI ([publish.yml](.github/workflows/publish.yml)) runs `typecheck` and `test` on `main` pushes and PRs. Merging a release PR tags `v*` and publishes to npm with OIDC provenance.

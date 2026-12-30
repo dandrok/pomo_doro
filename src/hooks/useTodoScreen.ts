@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { useInput } from "ink";
 import type { Task } from "@types";
-import { MAX_TASK_TITLE_LENGTH, type CreateTaskInput } from "@utils";
+import {
+  MAX_TASK_TITLE_LENGTH,
+  cycleIndex,
+  type CreateTaskInput,
+} from "@utils";
 import { useTagPicker } from "./useTagPicker";
 import { useTextInput } from "./useTextInput";
 
@@ -21,11 +25,6 @@ export type UseTodoScreenProps = {
 
 const clampIndex = (index: number, length: number): number =>
   length <= 0 ? 0 : Math.max(0, Math.min(index, length - 1));
-
-const wrapIndex = (index: number, delta: number, length: number): number => {
-  if (length <= 0) return 0;
-  return (index + delta + length) % length;
-};
 
 const initialTaskIndex = (tasks: Task[]): number => {
   const firstActive = tasks.findIndex((task) => !task.done);
@@ -152,13 +151,13 @@ export const useTodoScreen = ({
 
     if (key.upArrow) {
       setSelectedIndex((prev) =>
-        wrapIndex(clampIndex(prev, tasks.length), -1, tasks.length),
+        cycleIndex(clampIndex(prev, tasks.length), tasks.length, "prev"),
       );
       return;
     }
     if (key.downArrow) {
       setSelectedIndex((prev) =>
-        wrapIndex(clampIndex(prev, tasks.length), 1, tasks.length),
+        cycleIndex(clampIndex(prev, tasks.length), tasks.length, "next"),
       );
       return;
     }

@@ -1,18 +1,6 @@
 import { parseArgs } from "node:util";
-import { SHORT_BREAK_TIME, LONG_BREAK_TIME } from "./constants";
-
-/** Verbs that talk to a running session instead of opening the TUI. */
-export const CONTROL_VERBS = [
-  "status",
-  "pause",
-  "resume",
-  "toggle",
-  "skip",
-  "reset",
-  "stop",
-] as const;
-
-export type ControlVerb = (typeof CONTROL_VERBS)[number];
+import { CONTROL_VERBS, type ControlVerb } from "./constants";
+import { resolveSessionDurations } from "./sessionConfig";
 
 /** Internal verb the parent re-invokes itself with to become the owner. */
 export const HEADLESS_VERB = "__run";
@@ -239,10 +227,14 @@ export const parseCliArgs = (args: string[]): ParsedArgs => {
     return base;
   }
 
-  base.sessionConfig = {
+  const durations = resolveSessionDurations({
     focus,
-    shortBreak: shortBreak ?? SHORT_BREAK_TIME,
-    longBreak: longBreak ?? (shortBreak ? shortBreak * 3 : LONG_BREAK_TIME),
+    shortBreak,
+    longBreak,
+  });
+
+  base.sessionConfig = {
+    ...durations,
     tag,
     description,
     ...(taskId !== undefined ? { taskId } : {}),

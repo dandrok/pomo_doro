@@ -1,17 +1,29 @@
 import type { DailyStats } from "@types";
 
-export const updateFocusTime = (
+type StatField = "focusSeconds" | "completedPomodoros";
+
+const DAY_FIELD_BY_STAT: Record<
+  StatField,
+  "totalFocusSeconds" | "completedPomodoros"
+> = {
+  focusSeconds: "totalFocusSeconds",
+  completedPomodoros: "completedPomodoros",
+};
+
+const incrementDayStat = (
   history: DailyStats[],
   date: string,
-  tag: string = "General",
+  tag: string,
+  field: StatField,
 ): DailyStats[] => {
-  const todayIndex = history.findIndex((h) => h.date === date);
   const cleanTag = tag.trim() || "General";
+  const todayIndex = history.findIndex((h) => h.date === date);
+  const dayField = DAY_FIELD_BY_STAT[field];
 
   if (todayIndex !== -1) {
-    const updatedHistory = [...history];
-    const day = updatedHistory[todayIndex];
+    const day = history[todayIndex];
     if (day) {
+      const updatedHistory = [...history];
       const tags = day.tags || {};
       const tagData = tags[cleanTag] || {
         focusSeconds: 0,
@@ -20,12 +32,12 @@ export const updateFocusTime = (
 
       updatedHistory[todayIndex] = {
         ...day,
-        totalFocusSeconds: day.totalFocusSeconds + 1,
+        [dayField]: day[dayField] + 1,
         tags: {
           ...tags,
           [cleanTag]: {
             ...tagData,
-            focusSeconds: tagData.focusSeconds + 1,
+            [field]: tagData[field] + 1,
           },
         },
       };
@@ -37,60 +49,29 @@ export const updateFocusTime = (
     ...history,
     {
       date,
-      totalFocusSeconds: 1,
-      completedPomodoros: 0,
+      totalFocusSeconds: field === "focusSeconds" ? 1 : 0,
+      completedPomodoros: field === "completedPomodoros" ? 1 : 0,
       tags: {
-        [cleanTag]: { focusSeconds: 1, completedPomodoros: 0 },
+        [cleanTag]: {
+          focusSeconds: field === "focusSeconds" ? 1 : 0,
+          completedPomodoros: field === "completedPomodoros" ? 1 : 0,
+        },
       },
     },
   ];
 };
+
+export const updateFocusTime = (
+  history: DailyStats[],
+  date: string,
+  tag: string = "General",
+): DailyStats[] => incrementDayStat(history, date, tag, "focusSeconds");
 
 export const incrementPomodoroCount = (
   history: DailyStats[],
   date: string,
   tag: string = "General",
-): DailyStats[] => {
-  const todayIndex = history.findIndex((h) => h.date === date);
-  const cleanTag = tag.trim() || "General";
-
-  if (todayIndex !== -1) {
-    const updatedHistory = [...history];
-    const day = updatedHistory[todayIndex];
-    if (day) {
-      const tags = day.tags || {};
-      const tagData = tags[cleanTag] || {
-        focusSeconds: 0,
-        completedPomodoros: 0,
-      };
-
-      updatedHistory[todayIndex] = {
-        ...day,
-        completedPomodoros: day.completedPomodoros + 1,
-        tags: {
-          ...tags,
-          [cleanTag]: {
-            ...tagData,
-            completedPomodoros: tagData.completedPomodoros + 1,
-          },
-        },
-      };
-      return updatedHistory;
-    }
-  }
-
-  return [
-    ...history,
-    {
-      date,
-      totalFocusSeconds: 0,
-      completedPomodoros: 1,
-      tags: {
-        [cleanTag]: { focusSeconds: 0, completedPomodoros: 1 },
-      },
-    },
-  ];
-};
+): DailyStats[] => incrementDayStat(history, date, tag, "completedPomodoros");
 
 export const calculateTotals = (history: DailyStats[]) => {
   const totalFocusSeconds = history.reduce(

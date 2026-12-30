@@ -1,5 +1,6 @@
 import { Box, Text } from "ink";
 import { useTheme } from "@hooks";
+import { addUtcDays, getTodayDate, utcMondayWeekdayIndex } from "@utils";
 import type { DailyStats } from "@types";
 
 type ActivityHeatmapProps = {
@@ -10,11 +11,6 @@ type ActivityHeatmapProps = {
 
 const DEFAULT_WEEKS = 15;
 const DEFAULT_DAILY_GOAL = 4 * 3600; // 4 hours
-
-const getISODate = (d: Date) => {
-  const pad = (n: number) => n.toString().padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
 
 const getIntensity = (seconds: number, goal: number) => {
   if (seconds === 0) return { char: "■", color: "#333333" }; // dark gray for empty
@@ -36,19 +32,14 @@ export const ActivityHeatmap = ({
   // Map data for fast lookup by date string
   const dataMap = new Map(data.map((d) => [d.date, d.totalFocusSeconds]));
 
-  const today = new Date();
+  const today = new Date(`${getTodayDate()}T00:00:00Z`);
 
-  // Calculate day of week (Monday = 0, Sunday = 6)
-  const currentDayOfWeek = (today.getDay() + 6) % 7;
-
-  // End of the grid is the Sunday of the current week
-  const daysUntilSunday = 6 - currentDayOfWeek;
-  const endDate = new Date(today);
-  endDate.setDate(today.getDate() + daysUntilSunday);
+  // End the grid on the Sunday of the current UTC week (Mon=0 .. Sun=6)
+  const daysUntilSunday = 6 - utcMondayWeekdayIndex(today);
+  const endDate = addUtcDays(today, daysUntilSunday);
 
   const totalDays = weeks * 7;
-  const startDate = new Date(endDate);
-  startDate.setDate(endDate.getDate() - totalDays + 1);
+  const startDate = addUtcDays(endDate, -(totalDays - 1));
 
   // Initialize 7 rows (Mon-Sun)
   const grid: { date: string; seconds: number }[][] = Array.from(
@@ -57,12 +48,9 @@ export const ActivityHeatmap = ({
   );
 
   for (let i = 0; i < totalDays; i++) {
-    const d = new Date(startDate);
-    d.setDate(startDate.getDate() + i);
-    const dateStr = getISODate(d);
-
-    // Map to row index (Mon=0, Sun=6)
-    const rowIdx = (d.getDay() + 6) % 7;
+    const d = addUtcDays(startDate, i);
+    const dateStr = getTodayDate(d);
+    const rowIdx = utcMondayWeekdayIndex(d);
     grid[rowIdx]!.push({
       date: dateStr,
       seconds: dataMap.get(dateStr) || 0,

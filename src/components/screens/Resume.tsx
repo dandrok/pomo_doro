@@ -1,6 +1,6 @@
 import { Box, Text, useInput } from "ink";
 import { Timer } from "./Timer";
-import { config, IS_TEST_MODE } from "@utils";
+import { config, hasResumableSession, resolveSessionDurations } from "@utils";
 import type { UpdateInfo } from "@types";
 
 type ResumeProps = {
@@ -10,15 +10,16 @@ type ResumeProps = {
 
 export const Resume = ({ onBack, updateInfo }: ResumeProps) => {
   const session = config.get("activeSession");
+  const isResumable = hasResumableSession(session);
 
-  if (
-    !session ||
-    (typeof session.focus !== "number" && typeof session.time !== "number")
-  ) {
-    useInput((input, key) => {
+  useInput(
+    (_input, key) => {
       if (key.escape) onBack();
-    });
+    },
+    { isActive: !isResumable },
+  );
 
+  if (!isResumable) {
     return (
       <Box flexDirection="column" padding={1}>
         <Text color="red">
@@ -29,9 +30,7 @@ export const Resume = ({ onBack, updateInfo }: ResumeProps) => {
     );
   }
 
-  const focus = session.focus ?? session.time ?? 25;
-  const shortBreak = session.shortBreak ?? (IS_TEST_MODE ? 0.05 : 5);
-  const longBreak = session.longBreak ?? (IS_TEST_MODE ? 0.1 : 15);
+  const { focus, shortBreak, longBreak } = resolveSessionDurations({}, session);
 
   return (
     <Timer

@@ -9,9 +9,8 @@ vi.mock("../utils/config", () => ({
     delete: (key: string) => store.delete(key),
     path: "/tmp/pomo-update-test/config.json",
   },
-  configDir: "/tmp/pomo-update-test",
-  statusFile: "/tmp/pomo-update-test/current.txt",
-  stateFile: "/tmp/pomo-update-test/state.json",
+  getStatusFile: () => "/tmp/pomo-update-test/current.txt",
+  getStateFile: () => "/tmp/pomo-update-test/state.json",
   socketPath: "/tmp/pomo-update-test/s.sock",
 }));
 

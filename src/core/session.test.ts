@@ -23,8 +23,8 @@ vi.mock("../utils/config", () => ({
     path: `${paths.dir}/config.json`,
   },
   configDir: paths.dir,
-  statusFile: paths.statusFile,
-  stateFile: paths.stateFile,
+  getStatusFile: () => paths.statusFile,
+  getStateFile: () => paths.stateFile,
   socketPath: paths.socketPath,
 }));
 

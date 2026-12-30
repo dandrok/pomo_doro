@@ -4,6 +4,7 @@ import type {
   InkColor,
   Preset,
   TimeSelectItem,
+  ThemeId,
 } from "../types";
 import packageJson from "../../package.json" with { type: "json" };
 
@@ -28,6 +29,22 @@ export const ONE_MINUTE = 60;
 export const FOCUS_TIME = IS_TEST_MODE ? 0.1 : 25; // 6 seconds in test
 export const SHORT_BREAK_TIME = IS_TEST_MODE ? 0.05 : 5; // 3 seconds in test
 export const LONG_BREAK_TIME = IS_TEST_MODE ? 0.1 : 15; // 6 seconds in test
+
+/** Verbs accepted both as CLI control subcommands and over the IPC socket. */
+export const CONTROL_VERBS = [
+  "status",
+  "pause",
+  "resume",
+  "toggle",
+  "skip",
+  "reset",
+  "stop",
+] as const;
+
+export type ControlVerb = (typeof CONTROL_VERBS)[number];
+
+export const isControlVerb = (value: string): value is ControlVerb =>
+  (CONTROL_VERBS as readonly string[]).includes(value);
 
 export const textColor: Record<Mode, InkColor> = {
   work: "system",
@@ -216,3 +233,6 @@ export const FONT_CHARS: Record<string, { filled: string; empty: string }> = {
   tiny: { filled: "▪", empty: "▫" },
   "3d": { filled: "█", empty: "░" },
 };
+
+export const resolveTheme = (themeId?: ThemeId): ThemePalette =>
+  (themeId && THEMES[themeId]) || THEMES["default"]!;

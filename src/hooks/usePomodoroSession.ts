@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import type net from "node:net";
 import { useState, useEffect, useCallback, useRef } from "react";
-import { config, stateFile, ONE_MINUTE } from "@utils";
+import { config, getStateFile, ONE_MINUTE } from "@utils";
 import {
   Session,
   claimOwnership,
@@ -205,14 +205,15 @@ export const usePomodoroSession = (props: UsePomodoroSessionProps) => {
       sync();
       // watchFile rather than watch: the owner writes atomically via rename, so
       // a watcher bound to the original inode would go deaf after one update.
-      fs.watchFile(stateFile, { interval: WATCH_INTERVAL_MS }, sync);
+      const statePath = getStateFile();
+      fs.watchFile(statePath, { interval: WATCH_INTERVAL_MS }, sync);
       teardown = () => {
         // The owner path pauses on the way out, so this one does too: Escape
         // is documented as parking the session, and it should not depend on
         // which process happens to be holding the clock. Best-effort - the
         // command is a socket round trip that cannot finish during exit.
         void sendCommand("pause");
-        fs.unwatchFile(stateFile, sync);
+        fs.unwatchFile(statePath, sync);
       };
     }
 
